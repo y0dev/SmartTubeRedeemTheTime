@@ -7,6 +7,7 @@ import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
 import io.github.y0dev.socialfirewall.model.Surface
 import io.github.y0dev.socialfirewall.policy.LocalSocialFirewall
 import io.github.y0dev.socialfirewall.storage.FilePolicyStore
+import io.github.y0dev.socialfirewall.storage.PolicyBackup
 import io.github.y0dev.socialfirewall.storage.PolicyCodec
 import io.github.y0dev.socialfirewall.storage.PolicyStorageException
 import org.junit.Assert.assertEquals
@@ -103,6 +104,19 @@ class PolicyStorageTest {
                 .joinToString("\n") { if (it == "version=4") version else it }
 
             assertEquals(policy, PolicyCodec.decode(old))
+        }
+    }
+
+    @Test
+    fun backupIsTheSameOnAnotherDevice() {
+        val station = Channel("UC" + "z".repeat(22), "São Paulo 1")
+        val full = policy.copy(subscriptionsEnabled = true, subscriptions = setOf(channel)).addCityNews(station, "São Paulo")
+        val restored = PolicyBackup.import(PolicyBackup.export(full))
+
+        assertEquals(full, restored)
+        assertEquals("São Paulo 1", restored.cityNews.getValue("São Paulo").single().name)
+        listOf("", "hello", PolicyBackup.export(full).take(200)).forEach { text ->
+            assertRejected(text) { PolicyBackup.import(text) }
         }
     }
 
