@@ -55,6 +55,14 @@ public class ContentGuard {
     }
 
     /**
+     * Lets to load what {@link #getPlaybackBlock} needs. Can be called on any thread.
+     */
+    @NonNull
+    public Observable<MediaItemFormatInfo> beforePlayback(@NonNull Observable<MediaItemFormatInfo> formats) {
+        return formats;
+    }
+
+    /**
      * The last check before the stream is opened
      *
      * @return the message for the user or null if the video can be played

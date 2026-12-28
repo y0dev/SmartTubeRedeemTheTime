@@ -4,6 +4,7 @@ import android.content.Context
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo
 import com.liskovsoft.sharedutils.helpers.MessageHelpers
+import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences
 import com.liskovsoft.smartyoutubetv2.common.R
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection
@@ -30,6 +31,9 @@ class StillwaterGuard : ContentGuard() {
     /** Ids of the listed playlists. The ones made on this device have random ids. */
     private val playlistIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    /** Video to the main channel of its artist. Only for the videos of the channels that aren't in any list. */
+    private val artistIds: MutableMap<String, String> = ConcurrentHashMap()
+
     override fun isVisible(video: Video, group: VideoGroup): Boolean {
         if (video.isChapter) {
             return true // a part of the video that is already playing
@@ -48,13 +52,37 @@ class StillwaterGuard : ContentGuard() {
         return !evaluate(describe(video, group), surfaceOf(group)).isBlocked
     }
 
+    /**
+     * The songs of an artist may be on a second channel, e.g. "ArtistVEVO". YouTube lists them as the ones of the artist,
+     * but the player only knows the second channel. The page of the video knows the artist.
+     */
+    override fun beforePlayback(formats: Observable<MediaItemFormatInfo>): Observable<MediaItemFormatInfo> = formats.flatMap { info ->
+        val videoId = info.videoId
+
+        if (info.isUnplayable || videoId == null || videoId in artistIds ||
+                Stillwater.firewall?.evaluateChannel(info.channelId)?.reason != Reason.CHANNEL_NOT_APPROVED) {
+            return@flatMap Observable.just(info)
+        }
+
+        YouTubeServiceManager.instance().mediaItemService.getMetadataObserve(videoId)
+            .doOnNext { metadata -> Channel.normalizeId(metadata.channelId)?.let { artistIds[videoId] = it } }
+            .map { info }
+            .onErrorReturn {
+                Log.e(TAG, "Can't load the artist, the video stays blocked: %s", it)
+                info
+            }
+            .first(info)
+            .toObservable()
+    }
+
     override fun getPlaybackBlock(video: Video, formatInfo: MediaItemFormatInfo): String? {
         val metadata = ContentMetadata(
             videoId = formatInfo.videoId ?: video.videoId,
             channelId = formatInfo.channelId,
             channelName = formatInfo.author,
             isShorts = video.isShorts || isShorts(formatInfo),
-            isLive = formatInfo.isLive
+            isLive = formatInfo.isLive,
+            artistChannelId = formatInfo.videoId?.let(artistIds::get)
         )
         val decision = evaluate(metadata, Surface.PLAYBACK)
 
@@ -270,6 +298,7 @@ class StillwaterGuard : ContentGuard() {
     }
 
     companion object {
+        private const val TAG = "StillwaterGuard"
         /** Not used by [MediaGroup], and below the ids of the pinned items */
         const val SECTION_NEWS = 27
         const val SECTION_MY_CHANNELS = 28

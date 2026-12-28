@@ -658,7 +658,8 @@ public class VideoLoaderController extends BasePlayerController {
      * The formats fetched while the engine started, once. A reload of the video fetches them again.
      */
     private Observable<MediaItemFormatInfo> takeFormatInfoObserve(Video video) {
-        Observable<MediaItemFormatInfo> formats = MediaServiceManager.getFormatInfoObserveNow(video.videoId, null);
+        Observable<MediaItemFormatInfo> formats =
+                ContentGuard.instance().beforePlayback(MediaServiceManager.getFormatInfoObserveNow(video.videoId, null));
 
         // Delivered after the load returns, like a fetch: a prefetch that's done (e.g. its formats were cached) would otherwise reach
         // the player inside onEngineInitialized, before the other controllers have had theirs. At the front of the main thread's

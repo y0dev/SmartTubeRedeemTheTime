@@ -8,7 +8,7 @@ Stillwater TV is a calm, family-friendly version of SmartTube for Android TV. It
 | --- | --- | --- |
 | ![Local news of the chosen cities](images/stillwater/news.png) | ![The approved channels in the library](images/stillwater/library.png) | ![The parent settings](images/stillwater/parent.png) |
 
-- **Approved channels:** everything else is blocked by default, also in search, links and autoplay
+- **Approved channels:** everything else is blocked by default, also in search, links and autoplay. The songs that YouTube lists under an approved artist play too, even if they are on its second channel (e.g. VEVO).
 - **News:** local and national stations that the parent has chosen
 - **Music Mix** and **For the Family:** rows on Home with the latest videos, popular videos or playlists of channels that the parent has chosen
 - **Library:** approved channels, subscriptions and playlists of your account

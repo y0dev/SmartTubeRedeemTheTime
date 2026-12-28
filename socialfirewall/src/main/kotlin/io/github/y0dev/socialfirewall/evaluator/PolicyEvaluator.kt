@@ -20,7 +20,8 @@ import io.github.y0dev.socialfirewall.model.Surface
  * 5. the channel is approved (unless it's live and live is turned off for the channel)
  * 6. the channel is a subscription of the account and those are allowed
  * 7. the channel is a news station
- * 8. the channel is in no list
+ * 8. the channel is in no list, but it's a second channel of an artist: the rules apply to the main channel of the artist
+ * 9. the channel is in no list
  *
  * Without a channel id nothing is ever allowed. See [evaluateWithoutId].
  */
@@ -50,6 +51,12 @@ internal class PolicyEvaluator(private val policy: SocialFirewallPolicy) {
         }
 
         val decision = evaluateChannel(channelId)
+        val artistId = Channel.normalizeId(content.artistChannelId)
+
+        if (decision.reason == Reason.CHANNEL_NOT_APPROVED && artistId != null && artistId != channelId) {
+            return evaluate(content.copy(channelId = artistId, artistChannelId = null), surface)
+        }
+
         val channel = approved[channelId]
 
         return when {

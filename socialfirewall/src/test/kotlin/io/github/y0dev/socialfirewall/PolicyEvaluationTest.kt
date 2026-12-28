@@ -51,6 +51,26 @@ class PolicyEvaluationTest {
     }
 
     @Test
+    fun secondChannelOfAnArtistFollowsTheMainOne() {
+        val song = video(unlisted)
+        val other = id('D')
+
+        check(policy, song.copy(artistChannelId = good.id), Surface.PLAYBACK, Verdict.ALLOWED, Reason.CHANNEL_APPROVED)
+        check(policy, song.copy(artistChannelId = bad.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        // E.g. a guest video, or the page couldn't be loaded
+        listOf(other, unlisted, null, "", "Good Channel").forEach {
+            check(policy, song.copy(artistChannelId = it), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        }
+        // A blocked second channel stays blocked, and nothing plays without an id
+        check(policy, video(bad.id).copy(artistChannelId = good.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        check(policy, video(null).copy(artistChannelId = good.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_ID_MISSING)
+        // The options of the approved channel apply too
+        val strict = policy.copy(shortsEnabled = true, approvedChannels = setOf(good.copy(shortsBlocked = true, liveBlocked = true)))
+        check(strict, song.copy(artistChannelId = good.id, isShorts = true), Surface.PLAYBACK, Verdict.BLOCKED, Reason.SHORTS_DISABLED)
+        check(strict, song.copy(artistChannelId = good.id, isLive = true), Surface.PLAYBACK, Verdict.BLOCKED, Reason.LIVE_DISABLED)
+    }
+
+    @Test
     fun unlistedChannelPlaysIfTheParentAllowsIt() = check(
         policy.copy(unlistedChannelsAllowed = true),
         video(unlisted), Surface.PLAYBACK, Verdict.ALLOWED, Reason.UNLISTED_CHANNEL_ALLOWED
