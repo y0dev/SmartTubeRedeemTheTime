@@ -12,9 +12,12 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
 import io.github.y0dev.socialfirewall.model.Channel
+import io.github.y0dev.socialfirewall.model.ChannelIndex
 import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
 import io.reactivex.Observable
+import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
+import io.reactivex.schedulers.Schedulers
 import java.util.concurrent.TimeUnit
 
 /**
@@ -71,6 +74,7 @@ internal object Subscriptions {
     ) {
         val dialog = AppDialogPresenter.instance(context)
         val current = policy()
+        val active = ChannelIndex(current.activeChannels)
 
         dialog.appendSingleSwitch(UiOptionItem.from(
             context.getString(R.string.stillwater_subscriptions_all),
@@ -91,12 +95,12 @@ internal object Subscriptions {
                 if (option.isSelected) {
                     approve(context, item, change)
                 } else {
-                    find(policy().activeChannels, item)?.let { channel ->
+                    ChannelIndex(policy().activeChannels).find(item.channelId, item.title)?.let { channel ->
                         // Otherwise it would come back with the other subscriptions
                         change { if (it.subscriptionsEnabled) it.block(channel) else it.remove(channel) }
                     }
                 }
-            }, find(current.activeChannels, item) != null)
+            }, active.find(item.channelId, item.title) != null)
         })
 
         dialog.showDialog(context.getString(R.string.stillwater_subscriptions))
@@ -146,18 +150,20 @@ internal object Subscriptions {
         RxHelper.disposeActions(syncAction)
         syncAction = RxHelper.execute(
             contentService().subscribedChannelsByNameObserve
+                .observeOn(Schedulers.io())
                 .map { group -> group.mediaItems.orEmpty().filter { it != null && !it.title.isNullOrBlank() } }
                 .flatMap { items ->
                     val known = Stillwater.firewall?.getCurrentPolicy()?.subscriptions.orEmpty()
-                    val old = known.filter { channel -> items.none { find(setOf(channel), it) != null } }
-                    val new = items.filter { find(known, it) == null && it.title !in unknownNames }
+                    val (old, unlisted) = compare(known, items)
+                    val new = synchronized(unknownNames) { unlisted.filter { it.title !in unknownNames } }
                     total = items.size
                     Log.d(TAG, "Subscriptions: ${items.size}, new: ${new.size}, removed: ${old.size}")
 
                     // An empty list is more likely a failure
                     val removal = if (items.isEmpty() || old.isEmpty()) Observable.empty() else Observable.just(Changes(old = old))
                     removal.concatWith(identify(new).buffer(SAVE_COUNT).map { Changes(new = it) })
-                },
+                }
+                .observeOn(AndroidSchedulers.mainThread()),
             { changes ->
                 change { it.copy(subscriptions = it.subscriptions - changes.old.toSet() + changes.new) }
 
@@ -222,9 +228,16 @@ internal object Subscriptions {
 
     private fun toChannel(id: String, item: MediaItem) = Channel(id, item.title, imageUrl = item.cardImageUrl)
 
-    private fun find(channels: Set<Channel>, item: MediaItem): Channel? {
-        val id = Channel.normalizeId(item.channelId)
-        return channels.firstOrNull { if (id != null) it.id == id else Channel.isSameName(it.name, item.title) }
+    /**
+     * Hundreds of channels on both sides, on every start of the app. So never compare each one with all the others.
+     *
+     * @return the channels without an item, and the items without a channel
+     */
+    internal fun compare(channels: Set<Channel>, items: List<MediaItem>): Pair<List<Channel>, List<MediaItem>> {
+        val index = ChannelIndex(channels)
+        val found = HashSet<Channel>()
+        val new = items.filter { item -> index.findAll(item.channelId, item.title).also { found.addAll(it) }.isEmpty() }
+        return channels.filterNot { it in found } to new
     }
 
     private fun contentService() = YouTubeServiceManager.instance().contentService
