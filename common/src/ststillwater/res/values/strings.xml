@@ -1,4 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="msg_cant_load_content">There\'s nothing to show here yet.\nSign in to see your subscriptions, or check this TV\'s date, time and network.</string>
+
+    <!-- Home -->
+    <string name="stillwater_row_recent">Recently uploaded</string>
+    <string name="stillwater_row_channels">Approved channels</string>
+    <string name="stillwater_home_empty">No channels are approved yet.\nA parent can add them in the parent settings.</string>
+
+    <string name="stillwater_page_empty">Nothing here is from an approved channel</string>
+
+    <!-- Reasons -->
+    <string name="stillwater_blocked_not_approved">This channel isn\'t approved</string>
+    <string name="stillwater_blocked_channel">This channel is blocked</string>
+    <string name="stillwater_blocked_shorts">Shorts are turned off</string>
+    <string name="stillwater_blocked_live">Live streams are turned off for this channel</string>
+    <string name="stillwater_blocked_search">Search is turned off</string>
+    <string name="stillwater_blocked_recommendations">Recommendations are turned off</string>
+    <string name="stillwater_blocked_history">Watch history is turned off</string>
+    <string name="stillwater_blocked_unknown">Blocked because the channel is unknown</string>
+    <string name="stillwater_blocked_unavailable">The Social Firewall policy can\'t be read, so everything is blocked.\nA parent can set it up again in the parent settings.</string>
+
+    <!-- PIN -->
+    <string name="stillwater_pin_create">Create a parent PIN</string>
+    <string name="stillwater_pin_repeat">Repeat the PIN</string>
+    <string name="stillwater_pin_enter">Enter the parent PIN</string>
+    <string name="stillwater_pin_hint">4 to 8 digits</string>
+    <string name="stillwater_pin_rules">The PIN needs 4 to 8 digits</string>
+    <string name="stillwater_pin_mismatch">The PINs don\'t match</string>
+    <string name="stillwater_pin_wrong">Wrong PIN</string>
+    <string name="stillwater_pin_saved">The PIN is saved</string>
+    <plurals name="stillwater_pin_locked">
+        <item quantity="one">Too many wrong PINs. Try again in %d minute.</item>
+        <item quantity="other">Too many wrong PINs. Try again in %d minutes.</item>
+    </plurals>
+    <string name="stillwater_pin_damaged">The PIN can\'t be read, so the parent settings stay locked. To start over, clear the data of this app in the Android settings.</string>
+
+    <!-- Active policy -->
+    <string name="stillwater_policy_active">Policy active</string>
+    <string name="stillwater_policy_unavailable">Policy can\'t be read. Everything is blocked.</string>
+    <plurals name="stillwater_policy_approved">
+        <item quantity="one">%d approved channel</item>
+        <item quantity="other">%d approved channels</item>
+    </plurals>
+    <plurals name="stillwater_policy_blocked">
+        <item quantity="one">%d blocked channel</item>
+        <item quantity="other">%d blocked channels</item>
+    </plurals>
+    <string name="stillwater_policy_on">%s: on</string>
+    <string name="stillwater_policy_off">%s: off</string>
+    <string name="stillwater_option_unlisted">Channels that aren\'t on a list</string>
+    <string name="stillwater_option_search">Search</string>
+    <string name="stillwater_option_recommendations">Recommendations</string>
+    <string name="stillwater_option_shorts">Shorts</string>
+    <string name="stillwater_option_autoplay">Autoplay</string>
+    <string name="stillwater_option_history">Watch history</string>
+    <string name="stillwater_option_unlisted_hint">Turns off the approved list. Only blocked channels stay blocked.</string>
+    <string name="stillwater_option_shorts_hint">YouTube doesn\'t mark every Short, so some can\'t be recognized.</string>
+    <string name="stillwater_option_autoplay_hint">Starts the next video on its own</string>
+
+    <!-- Parent settings -->
+    <string name="stillwater_parent_settings">Parent settings</string>
+    <string name="stillwater_parent_features">What can be used</string>
+    <string name="stillwater_parent_add">Add a channel</string>
+    <string name="stillwater_parent_add_hint">Channel name or YouTube link</string>
+    <string name="stillwater_parent_approved">Approved channels</string>
+    <string name="stillwater_parent_blocked">Blocked channels</string>
+    <string name="stillwater_parent_none">No channels yet</string>
+    <string name="stillwater_parent_change_pin">Change the PIN</string>
+    <string name="stillwater_parent_loading">Looking for the channel…</string>
+    <string name="stillwater_parent_not_found">No channel found</string>
+    <string name="stillwater_parent_failed">Can\'t load the channel. Check the network and try again.</string>
+    <string name="stillwater_parent_not_saved">Can\'t save the change. The previous policy stays active.</string>
+    <string name="stillwater_channel_approve">Approve this channel</string>
+    <string name="stillwater_channel_block">Block this channel</string>
+    <string name="stillwater_channel_remove">Remove from the list</string>
+    <string name="stillwater_channel_approved">Approved: %s</string>
+    <string name="stillwater_channel_blocked">Blocked: %s</string>
+    <string name="stillwater_channel_removed">Removed: %s</string>
+    <string name="stillwater_channel_shorts">Allow Shorts of this channel</string>
+    <string name="stillwater_channel_live">Allow live streams of this channel</string>
 </resources>

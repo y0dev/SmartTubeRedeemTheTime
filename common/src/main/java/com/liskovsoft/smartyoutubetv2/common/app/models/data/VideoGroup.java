@@ -6,6 +6,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
@@ -40,6 +41,8 @@ public class VideoGroup {
     private int mPosition = -1;
     private int mAction = ACTION_APPEND;
     private int mType = -1;
+    private boolean mIsPage;
+    private String mPageChannelId;
     public boolean isQueue;
 
     public static VideoGroup from(BrowseSection section) {
@@ -124,6 +127,21 @@ public class VideoGroup {
         }
 
         return videoGroup;
+    }
+
+    /**
+     * Content of a channel or a playlist that the user has opened
+     *
+     * @param channelId owner of the page if known. The items usually don't contain it.
+     */
+    public static VideoGroup fromPage(MediaGroup mediaGroup, String channelId) {
+        VideoGroup videoGroup = new VideoGroup();
+        videoGroup.mTitle = mediaGroup != null ? mediaGroup.getTitle() : null;
+        videoGroup.mVideos = new ArrayList<>();
+        videoGroup.mId = videoGroup.hashCode();
+        videoGroup.setPage(channelId);
+
+        return from(videoGroup, mediaGroup);
     }
 
     public static VideoGroup from(VideoGroup baseGroup, MediaGroup mediaGroup) {
@@ -276,6 +294,22 @@ public class VideoGroup {
 
     public String getNextPageKey() {
         return getMediaGroup() != null ? getMediaGroup().getNextPageKey() : null;
+    }
+
+    /**
+     * See {@link #fromPage}
+     */
+    public void setPage(String channelId) {
+        mIsPage = true;
+        mPageChannelId = channelId;
+    }
+
+    public boolean isPage() {
+        return mIsPage;
+    }
+
+    public String getPageChannelId() {
+        return mPageChannelId;
     }
 
     /**
@@ -454,7 +488,8 @@ public class VideoGroup {
     }
 
     public void add(int idx, Video video) {
-        if (video == null || video.isEmpty() || isChannelBlocked(video) || isWatchedSuggestion(video)) {
+        if (video == null || video.isEmpty() || isChannelBlocked(video) || isWatchedSuggestion(video) ||
+                !ContentGuard.instance().isVisible(video, this)) {
             return;
         }
 

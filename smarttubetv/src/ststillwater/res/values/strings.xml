@@ -11,8 +11,6 @@
 
     <string name="stillwater_settings_appearance">Appearance</string>
     <string name="stillwater_settings_playback">Playback</string>
-    <string name="stillwater_settings_subscriptions">Subscriptions</string>
-    <string name="stillwater_settings_privacy">Privacy and Social Firewall</string>
     <string name="stillwater_settings_device">Device information</string>
 
     <!-- Short titles that fit the cards -->
@@ -20,7 +18,9 @@
     <string name="stillwater_card_about">About</string>
 
     <string name="stillwater_firewall">Social Firewall</string>
-    <string name="stillwater_firewall_missing">Not available in this version. This app isn\'t connected to Social Firewall, so no profile is assigned and videos aren\'t filtered.</string>
+    <string name="stillwater_firewall_policy">Active policy</string>
+    <string name="stillwater_firewall_about">About the protection</string>
+    <string name="stillwater_firewall_about_text">Social Firewall decides which channels this app shows and plays. It isn\'t the parental control of YouTube: other apps and devices aren\'t affected.\n\nThe parent PIN protects these settings inside the app. It doesn\'t protect against someone who can change the Android settings of this TV, for example by clearing the data of the app or installing other apps.\n\nSome Shorts can\'t be recognized. Comments and descriptions aren\'t filtered.</string>
     <string name="stillwater_device_model">Model: %s</string>
     <string name="stillwater_device_android">Android version: %1$s (API %2$d)</string>
     <string name="stillwater_device_app">App version: %s</string>

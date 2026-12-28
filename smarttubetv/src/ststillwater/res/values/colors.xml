@@ -30,4 +30,10 @@
     <color name="lb_search_bar_hint">@color/stillwater_text_muted</color>
     <color name="lb_search_bar_text">@color/stillwater_text</color>
     <color name="lb_preference_decor_list_background">#111922</color>
+    <!-- Input dialogs (PIN, names) -->
+    <color name="dialog_bg_color">@color/stillwater_surface</color>
+    <color name="dialog_text_color">@color/stillwater_text</color>
+    <color name="white_20">@color/stillwater_text_muted</color>
+    <!-- Translucent: Android 8+ draws the row background over the focused long texts -->
+    <color name="stillwater_row_focus">#494FB3AC</color>
 </resources>

@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.VideoActionPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
@@ -135,6 +136,10 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
     public void openChannel(Video item) {
         // Working with uploads or playlists
         if (item == null || (!item.hasNestedItems() && !item.hasPlaylist())) {
+            return;
+        }
+
+        if (item.channelId != null && !ContentGuard.instance().canOpenChannel(getContext(), item.channelId)) {
             return;
         }
 
@@ -268,7 +273,8 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
             return;
         }
 
-        mBaseGroup = mBaseGroup != null ? VideoGroup.from(mBaseGroup, mediaGroup) : VideoGroup.from(mediaGroup);
+        mBaseGroup = mBaseGroup != null ? VideoGroup.from(mBaseGroup, mediaGroup) :
+                VideoGroup.fromPage(mediaGroup, mChannel != null && !mChannel.hasPlaylist() ? mChannel.channelId : null);
         if (mChannel != null && TextUtils.isEmpty(mBaseGroup.getTitle())) {
             mBaseGroup.setTitle(mChannel.getTitle());
         }
@@ -286,7 +292,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
         mBrowseProcessor.process(group);
 
         // Hide loading as long as first group received
-        if (!group.isEmpty()) {
+        if (!group.isEmpty() || ContentGuard.instance().onEmptyPage(getContext())) {
             getView().showProgressBar(false);
         }
     }

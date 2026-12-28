@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.PeriodicWorkRequest;
+import com.liskovsoft.leanbackassistant.R;
 import com.liskovsoft.leanbackassistant.utils.SafeWorkManager;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
@@ -40,8 +41,15 @@ public class UpdateChannelsWorker extends Worker {
         mTask = new UpdateChannelsTask(context);
     }
 
+    /**
+     * Whether the app is allowed to show videos on the launcher
+     */
+    public static boolean isAvailable(Context context) {
+        return context.getResources().getBoolean(R.bool.launcher_channels_enabled);
+    }
+
     public static void schedule(Context context) {
-        if (VERSION.SDK_INT >= 23 && GlobalPreferences.instance(context).isChannelsServiceEnabled()) {
+        if (VERSION.SDK_INT >= 23 && isAvailable(context) && GlobalPreferences.instance(context).isChannelsServiceEnabled()) {
             sIsWorkScheduled = true;
 
             SafeWorkManager workManager = SafeWorkManager.getInstance(context);
@@ -71,6 +79,10 @@ public class UpdateChannelsWorker extends Worker {
     @Override
     public Result doWork() {
         Log.d(TAG, "Starting worker %s...", this);
+
+        if (!isAvailable(getApplicationContext())) {
+            return Result.success();
+        }
 
         // Foreground ⇒ possible playback; skip sync to avoid CPU contention during video decode (#6234)
         if (!Helpers.isAppInForeground() || sIsWorkScheduled) {

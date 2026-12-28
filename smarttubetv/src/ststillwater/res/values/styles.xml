@@ -21,6 +21,7 @@
     </style>
     <style name="App.Theme.Stillwater.Preferences" parent="App.Theme.Leanback.Preferences">
         <item name="android:colorPrimary" tools:targetApi="21">@color/stillwater_surface</item>
+        <item name="android:selectableItemBackground">@drawable/stillwater_row_background</item>
         <item name="android:colorAccent" tools:targetApi="21">@color/stillwater_teal</item>
     </style>
     <!-- Sign in, add device -->

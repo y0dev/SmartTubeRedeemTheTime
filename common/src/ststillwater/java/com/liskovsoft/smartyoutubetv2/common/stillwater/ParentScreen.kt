@@ -1,0 +1,180 @@
+package com.liskovsoft.smartyoutubetv2.common.stillwater
+
+import android.content.Context
+import com.liskovsoft.sharedutils.helpers.MessageHelpers
+import com.liskovsoft.sharedutils.mylogger.Log
+import com.liskovsoft.smartyoutubetv2.common.R
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.BackupSettingsPresenter
+import io.github.y0dev.socialfirewall.model.Channel
+import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
+import io.github.y0dev.socialfirewall.storage.PolicyStorageException
+
+/**
+ * Changes the policy. Everything except [describePolicy] is behind the PIN.
+ */
+object ParentScreen {
+    private const val TAG = "ParentScreen"
+
+    private class Feature(
+        val titleResId: Int,
+        val hintResId: Int?,
+        val isEnabled: (SocialFirewallPolicy) -> Boolean,
+        val update: (SocialFirewallPolicy, Boolean) -> SocialFirewallPolicy
+    )
+
+    private val features = listOf(
+        Feature(R.string.stillwater_option_search, null, { it.searchEnabled }, { p, on -> p.copy(searchEnabled = on) }),
+        Feature(R.string.stillwater_option_recommendations, null, { it.recommendationsEnabled }, { p, on -> p.copy(recommendationsEnabled = on) }),
+        Feature(R.string.stillwater_option_shorts, R.string.stillwater_option_shorts_hint, { it.shortsEnabled }, { p, on -> p.copy(shortsEnabled = on) }),
+        Feature(R.string.stillwater_option_autoplay, R.string.stillwater_option_autoplay_hint, { it.autoplayEnabled }, { p, on -> p.copy(autoplayEnabled = on) }),
+        Feature(R.string.stillwater_option_history, null, { it.watchHistoryEnabled }, { p, on -> p.copy(watchHistoryEnabled = on) }),
+        Feature(R.string.stillwater_option_unlisted, R.string.stillwater_option_unlisted_hint, { it.unlistedChannelsAllowed }, { p, on -> p.copy(unlistedChannelsAllowed = on) })
+    )
+
+    @JvmStatic
+    fun open(context: Context) = PinDialog.ask(context) { show(context) }
+
+    /** For the top bar, e.g. "Policy active · 3 approved channels" */
+    @JvmStatic
+    fun getStatus(context: Context): String {
+        val firewall = Stillwater.firewall
+
+        if (firewall?.isPolicyAvailable() != true) {
+            return context.getString(R.string.stillwater_policy_unavailable)
+        }
+
+        val count = firewall.getCurrentPolicy().approvedChannels.size
+        return context.getString(R.string.stillwater_policy_active) + " · " +
+            context.resources.getQuantityString(R.plurals.stillwater_policy_approved, count, count)
+    }
+
+    /** The active policy, line by line. Doesn't contain the names of the channels. */
+    @JvmStatic
+    fun describePolicy(context: Context): List<String> {
+        val firewall = Stillwater.firewall
+
+        if (firewall?.isPolicyAvailable() != true) {
+            return listOf(context.getString(R.string.stillwater_policy_unavailable))
+        }
+
+        val policy = firewall.getCurrentPolicy()
+        val approved = policy.approvedChannels.size
+        val blocked = policy.blockedChannels.size
+
+        return listOf(
+            context.resources.getQuantityString(R.plurals.stillwater_policy_approved, approved, approved),
+            context.resources.getQuantityString(R.plurals.stillwater_policy_blocked, blocked, blocked)
+        ) + features.map {
+            val state = if (it.isEnabled(policy)) R.string.stillwater_policy_on else R.string.stillwater_policy_off
+            context.getString(state, context.getString(it.titleResId))
+        }
+    }
+
+    private fun show(context: Context) {
+        val dialog = AppDialogPresenter.instance(context)
+        val policy = policy()
+
+        button(context, dialog, R.string.stillwater_parent_add) { AddChannel.start(context) { showChannel(context, it) } }
+        button(context, dialog, R.string.stillwater_parent_approved) { showChannels(context, R.string.stillwater_parent_approved) { it.approvedChannels } }
+        button(context, dialog, R.string.stillwater_parent_blocked) { showChannels(context, R.string.stillwater_parent_blocked) { it.blockedChannels } }
+
+        dialog.appendCheckedCategory(context.getString(R.string.stillwater_parent_features), features.map { feature ->
+            UiOptionItem.from(
+                context.getString(feature.titleResId),
+                feature.hintResId?.let { context.getString(it) },
+                { option -> change(context) { feature.update(it, option.isSelected) } },
+                feature.isEnabled(policy)
+            )
+        })
+
+        button(context, dialog, R.string.stillwater_parent_change_pin) { PinDialog.create(context) {} }
+        button(context, dialog, R.string.app_backup_restore) { BackupSettingsPresenter.instance(context).show() }
+
+        dialog.showDialog(context.getString(R.string.stillwater_parent_settings)) {
+            // Apply the new policy to the current page
+            BrowsePresenter.instance(context).refresh(false)
+        }
+    }
+
+    private fun showChannels(context: Context, titleResId: Int, select: (SocialFirewallPolicy) -> Set<Channel>) {
+        val dialog = AppDialogPresenter.instance(context)
+        val channels = select(policy()).sortedBy { it.name?.lowercase() ?: it.id }
+        val title = context.getString(titleResId)
+
+        if (channels.isEmpty()) {
+            MessageHelpers.showMessage(context, R.string.stillwater_parent_none)
+            return
+        }
+
+        dialog.appendStringsCategory(title, channels.map { channel ->
+            UiOptionItem.from(nameOf(channel)) { showChannel(context, channel) }
+        })
+        dialog.showDialog(title)
+    }
+
+    private fun showChannel(context: Context, channel: Channel) {
+        val dialog = AppDialogPresenter.instance(context)
+        val policy = policy()
+        val isBlocked = channel in policy.blockedChannels
+        // The saved entry contains the options of the channel
+        val approved = if (isBlocked) null else policy.approvedChannels.firstOrNull { it == channel }
+
+        fun action(titleResId: Int, doneResId: Int, update: (SocialFirewallPolicy) -> SocialFirewallPolicy) =
+            button(context, dialog, titleResId) {
+                if (change(context, update)) {
+                    MessageHelpers.showMessage(context, context.getString(doneResId, nameOf(channel)))
+                    dialog.goBack()
+                }
+            }
+
+        fun option(titleResId: Int, isChecked: Boolean, update: Channel.(Boolean) -> Channel) =
+            dialog.appendSingleSwitch(UiOptionItem.from(context.getString(titleResId), { option ->
+                change(context) { current ->
+                    // Never approves the channel on its own
+                    current.approvedChannels.firstOrNull { it == channel }?.let { current.approve(it.update(option.isSelected)) } ?: current
+                }
+            }, isChecked))
+
+        if (approved == null) {
+            action(R.string.stillwater_channel_approve, R.string.stillwater_channel_approved) { it.approve(channel) }
+        }
+
+        if (!isBlocked) {
+            action(R.string.stillwater_channel_block, R.string.stillwater_channel_blocked) { it.block(channel) }
+        }
+
+        if (approved != null || isBlocked) {
+            action(R.string.stillwater_channel_remove, R.string.stillwater_channel_removed) { it.remove(channel) }
+        }
+
+        if (approved != null) {
+            option(R.string.stillwater_channel_shorts, !approved.shortsBlocked) { copy(shortsBlocked = !it) }
+            option(R.string.stillwater_channel_live, !approved.liveBlocked) { copy(liveBlocked = !it) }
+        }
+
+        dialog.showDialog(nameOf(channel))
+    }
+
+    private fun policy(): SocialFirewallPolicy = Stillwater.firewall?.getCurrentPolicy() ?: SocialFirewallPolicy()
+
+    private fun change(context: Context, update: (SocialFirewallPolicy) -> SocialFirewallPolicy): Boolean {
+        try {
+            val firewall = Stillwater.firewall ?: throw PolicyStorageException("No firewall")
+            firewall.updatePolicy(update(firewall.getCurrentPolicy()))
+            return true
+        } catch (e: PolicyStorageException) {
+            Log.e(TAG, "Can't save the policy: %s", e)
+            MessageHelpers.showLongMessage(context, R.string.stillwater_parent_not_saved)
+            return false
+        }
+    }
+
+    private fun nameOf(channel: Channel): String = channel.name ?: channel.id
+
+    private fun button(context: Context, dialog: AppDialogPresenter, titleResId: Int, onClick: () -> Unit) {
+        dialog.appendSingleButton(UiOptionItem.from(context.getString(titleResId)) { onClick() })
+    }
+}

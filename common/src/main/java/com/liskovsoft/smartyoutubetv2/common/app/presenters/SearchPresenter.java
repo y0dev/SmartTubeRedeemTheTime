@@ -10,6 +10,7 @@ import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.MediaServiceSearchTagProvider;
@@ -65,6 +66,11 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         super.onViewInitialized();
 
         if (!AccountsData.instance(getContext()).isPasswordAccepted()) {
+            getView().finishReally();
+            return;
+        }
+
+        if (!ContentGuard.instance().canOpenSearch(getContext())) {
             getView().finishReally();
             return;
         }
@@ -169,6 +175,10 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void loadSearchResult(String searchText) {
+        if (!ContentGuard.instance().isSearchEnabled()) {
+            return;
+        }
+
         Log.d(TAG, "Start search for '%s'", searchText);
 
         disposeActions();
@@ -183,11 +193,16 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                 .subscribe(
                         mediaGroups -> {
                             Log.d(TAG, "Receiving results for '%s'", searchText);
+                            boolean isEmpty = true;
                             for (MediaGroup mediaGroup : mediaGroups) {
                                 VideoGroup group = VideoGroup.from(mediaGroup);
+                                isEmpty = isEmpty && group.isEmpty();
                                 startPlayFirstVideo(group);
                                 getView().updateSearch(group);
                                 mBrowseProcessor.process(group);
+                            }
+                            if (isEmpty) {
+                                ContentGuard.instance().onEmptyPage(getContext());
                             }
                         },
                         error -> {
@@ -278,6 +293,10 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void startSearch(String searchText, boolean isVoice, boolean startPlay) {
+        if (!ContentGuard.instance().canOpenSearch(getContext())) {
+            return;
+        }
+
         mSearchText = searchText;
         mIsVoice = isVoice;
         mStartPlay = startPlay;

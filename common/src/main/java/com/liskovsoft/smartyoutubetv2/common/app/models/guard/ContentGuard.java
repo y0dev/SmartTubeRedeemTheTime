@@ -1,0 +1,120 @@
+package com.liskovsoft.smartyoutubetv2.common.app.models.guard;
+
+import android.content.Context;
+import android.text.TextUtils;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
+import com.liskovsoft.smartyoutubetv2.common.BuildConfig;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
+
+import java.util.List;
+
+import io.reactivex.Observable;
+
+/**
+ * Lets a build variant restrict the content. This one permits everything.<br/>
+ * A variant names its own subclass in BuildConfig.CONTENT_GUARD (see build.gradle).
+ */
+public class ContentGuard {
+    private static final ContentGuard sInstance = create();
+
+    public static ContentGuard instance() {
+        return sInstance;
+    }
+
+    /**
+     * NOTE: Don't fall back to the permissive guard. The app shouldn't run without the restrictions.
+     */
+    private static ContentGuard create() {
+        if (TextUtils.isEmpty(BuildConfig.CONTENT_GUARD)) {
+            return new ContentGuard();
+        }
+
+        try {
+            return (ContentGuard) Class.forName(BuildConfig.CONTENT_GUARD).newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Can't create " + BuildConfig.CONTENT_GUARD, e);
+        }
+    }
+
+    /**
+     * Whether the item can be listed. It doesn't mean that the item can be played.
+     */
+    public boolean isVisible(@NonNull Video video, @NonNull VideoGroup group) {
+        return true;
+    }
+
+    /**
+     * The last check before the stream is opened
+     *
+     * @return the message for the user or null if the video can be played
+     */
+    @Nullable
+    public String getPlaybackBlock(@NonNull Video video, @NonNull MediaItemFormatInfo formatInfo) {
+        return null;
+    }
+
+    /**
+     * Tells the user the reason if the channel can't be opened
+     */
+    public boolean canOpenChannel(Context context, @Nullable String channelId) {
+        return true;
+    }
+
+    public boolean isSearchEnabled() {
+        return true;
+    }
+
+    /**
+     * Tells the user the reason if the search is disabled
+     */
+    public boolean canOpenSearch(Context context) {
+        return true;
+    }
+
+    public boolean isAutoplayEnabled() {
+        return true;
+    }
+
+    public boolean isRecommendationsEnabled() {
+        return true;
+    }
+
+    /**
+     * @return the replacement for the Home feed or null
+     */
+    @Nullable
+    public Observable<List<MediaGroup>> getHomeObserve() {
+        return null;
+    }
+
+    /**
+     * @return the message to show instead of the section or null to load the section
+     */
+    @Nullable
+    public ErrorFragmentData getSectionMessage(Context context, int sectionId) {
+        return null;
+    }
+
+    /**
+     * The page that the user has opened contains nothing visible
+     *
+     * @return true if the user was told about it
+     */
+    public boolean onEmptyPage(Context context) {
+        return false;
+    }
+
+    /**
+     * Runs an action that could be used to avoid the restrictions (e.g. a web page)
+     */
+    public void runProtected(Context context, Runnable action) {
+        action.run();
+    }
+}

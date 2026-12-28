@@ -2,23 +2,11 @@
           xmlns:tools="http://schemas.android.com/tools"
           package="com.liskovsoft.leanbackassistant">
 
-    <application android:allowBackup="true"
-                 android:label="@string/app_name"
-                 android:supportsRtl="true"
-                 android:theme="@style/AppTheme">
-
-        <!--    SEARCH    -->
-
-        <!-- NOTE: Don't change authorities to allow further updates of the apk -->
-        <provider android:name=".search.VideoContentProvider"
-                  android:authorities="${applicationId}"
-                  android:exported="true"
-                  android:initOrder="1999999999"
-                  tools:ignore="ExportedContentProvider"
-                  tools:node="replace" />
-
-        <!--  END  SEARCH    -->
-
+    <!-- The system search and the rows of the launcher show videos outside of the app, where Social Firewall can't filter them -->
+    <application>
+        <activity android:name=".search.SearchableActivity" tools:node="remove" />
+        <provider android:name=".search.VideoContentProvider" android:authorities="org.smarttube" tools:node="remove" />
+        <receiver android:name=".channels.UpdateChannelsReceiver" tools:node="remove" />
     </application>
 
 </manifest>

@@ -70,6 +70,7 @@ import com.liskovsoft.sharedutils.okhttp.OkHttpManager;
 import com.liskovsoft.smartyoutubetv2.common.BuildConfig;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerManager;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
@@ -191,6 +192,10 @@ public class Utils {
     }
 
     public static void showMultiChooser(Context context, Uri url) {
+        ContentGuard.instance().runProtected(context, () -> showMultiChooserInt(context, url));
+    }
+
+    private static void showMultiChooserInt(Context context, Uri url) {
         Intent primaryIntent = new Intent(Intent.ACTION_VIEW);
         Intent secondaryIntent = new Intent(Intent.ACTION_SEND);
         primaryIntent.setData(url);
@@ -513,15 +518,23 @@ public class Utils {
     }
 
     public static void openLink(Context context, String url) {
+        ContentGuard.instance().runProtected(context, () -> openLinkInt(context, url));
+    }
+
+    private static void openLinkInt(Context context, String url) {
         try {
             WebBrowserPresenter.instance(context).loadUrl(url);
         } catch (Exception e) {
             // WebView not found. Use alt method.
-            openLinkExt(context, url);
+            openLinkExtInt(context, url);
         }
     }
 
     public static void openLinkExt(Context context, String url) {
+        ContentGuard.instance().runProtected(context, () -> openLinkExtInt(context, url));
+    }
+
+    private static void openLinkExtInt(Context context, String url) {
         try {
             openLinkInTabs(context, url);
         } catch (Exception e) {

@@ -74,6 +74,12 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        postUpdateNavigation(); // the policy could be changed
+    }
+
+    @Override
     public void onDestroyView() {
         if (mNavigation != null) {
             mNavigation.removeCallbacks(mUpdateNavigation);
@@ -94,7 +100,7 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
         if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
             selectSectionItem(0); // the bar belongs to the top of the list
             showTitle(true);
-            mNavigation.requestFocus();
+            mNavigation.requestFocusFromTouch(); // the app may start in the touch mode where the plain request is ignored
         }
 
         return true;

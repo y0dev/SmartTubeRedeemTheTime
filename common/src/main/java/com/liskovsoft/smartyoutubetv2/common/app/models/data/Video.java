@@ -25,6 +25,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.googlecommon.common.helpers.ServiceHelper;
 import com.liskovsoft.googlecommon.common.helpers.YouTubeHelper;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -882,10 +883,17 @@ public final class Video {
             return null;
         }
 
+        boolean isRecommendationsEnabled = ContentGuard.instance().isRecommendationsEnabled();
+
+        // Outside of a playlist the next video is a recommendation
+        if (!isRecommendationsEnabled && (!hasPlaylist() || isMix() || Helpers.startsWith(playlistId, "RD"))) {
+            return null;
+        }
+
         MediaItem nextVideo = metadata.getNextVideo();
 
         // BUGFIX: player closed after last video from the remote queue
-        if (nextVideo == null && isRemote) {
+        if (nextVideo == null && isRemote && isRecommendationsEnabled) {
             List<MediaGroup> suggestions = metadata.getSuggestions();
 
             if (suggestions != null && suggestions.size() > 1) {

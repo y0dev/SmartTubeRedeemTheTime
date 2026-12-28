@@ -19,6 +19,7 @@ import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.BasePlayerController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
@@ -401,7 +402,8 @@ public class SuggestionsController extends BasePlayerController {
         int groupIndex = -1;
         int suggestRows = -1;
 
-        if (GeneralData.instance(getContext()).isChildModeEnabled() || getPlayerTweaksData().isSuggestionsDisabled()) {
+        if (GeneralData.instance(getContext()).isChildModeEnabled() || getPlayerTweaksData().isSuggestionsDisabled() ||
+                !ContentGuard.instance().isRecommendationsEnabled()) {
             suggestRows = video.hasPlaylist() ? 1 : 0;
         }
 
@@ -418,7 +420,8 @@ public class SuggestionsController extends BasePlayerController {
             }
 
             if (group != null && !group.isEmpty()) {
-                VideoGroup videoGroup = VideoGroup.from(group);
+                // The playlist comes first
+                VideoGroup videoGroup = groupIndex == 0 && video.hasPlaylist() ? VideoGroup.fromPage(group, null) : VideoGroup.from(group);
 
                 if (TextUtils.isEmpty(videoGroup.getTitle())) {
                     videoGroup.setTitle(getContext().getString(R.string.suggestions));
@@ -452,7 +455,7 @@ public class SuggestionsController extends BasePlayerController {
             if (suggestions != null && !suggestions.isEmpty()) {
                 MediaGroup remoteRow = suggestions.get(0);
 
-                VideoGroup remoteGroup = VideoGroup.from(remoteRow);
+                VideoGroup remoteGroup = VideoGroup.fromPage(remoteRow, null);
 
                 suggestions.remove(remoteRow);
 

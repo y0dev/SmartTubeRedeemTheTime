@@ -6,11 +6,11 @@ import android.os.Build;
 import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AccountSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AutoFrameRateSettingsPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.BackupSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.DeArrowSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.GeneralSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.LanguageSettingsPresenter;
@@ -20,10 +20,13 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.RemoteContr
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.SearchSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.SponsorBlockSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.SubtitleSettingsPresenter;
+import com.liskovsoft.smartyoutubetv2.common.stillwater.ParentScreen;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * Groups the existing settings screens into six categories. The screens themselves aren't changed.
@@ -40,8 +43,9 @@ class StillwaterSettings {
         return SettingsGroup.from(Arrays.asList(
                 item(context, R.string.stillwater_settings_appearance, R.drawable.settings_main_ui, StillwaterSettings::showAppearance),
                 item(context, R.string.stillwater_settings_playback, R.drawable.settings_player, StillwaterSettings::showPlayback),
-                item(context, R.string.stillwater_settings_subscriptions, R.drawable.settings_account, StillwaterSettings::showSubscriptions),
-                item(context, R.string.stillwater_firewall, R.drawable.settings_block, StillwaterSettings::showPrivacy),
+                item(context, R.string.settings_accounts, R.drawable.settings_account,
+                        ctx -> AccountSettingsPresenter.instance(ctx).show()),
+                item(context, R.string.stillwater_firewall, R.drawable.settings_block, StillwaterSettings::showFirewall),
                 item(context, R.string.stillwater_card_device, R.drawable.settings_app, StillwaterSettings::showDevice),
                 item(context, R.string.stillwater_card_about, R.drawable.settings_about, StillwaterSettings::showAbout)
         ), original.getCategory());
@@ -66,18 +70,17 @@ class StillwaterSettings {
         dialog.showDialog(context.getString(R.string.stillwater_settings_playback));
     }
 
-    private static void showSubscriptions(Context context) {
+    private static void showFirewall(Context context) {
         AppDialogPresenter dialog = AppDialogPresenter.instance(context);
-        button(context, dialog, R.string.settings_accounts, () -> AccountSettingsPresenter.instance(context).show());
-        dialog.showDialog(context.getString(R.string.stillwater_settings_subscriptions));
-    }
-
-    private static void showPrivacy(Context context) {
-        AppDialogPresenter dialog = AppDialogPresenter.instance(context);
-        dialog.appendLongTextCategory(context.getString(R.string.stillwater_firewall),
-                UiOptionItem.from(context.getString(R.string.stillwater_firewall_missing)));
-        button(context, dialog, R.string.app_backup_restore, () -> BackupSettingsPresenter.instance(context).show());
-        dialog.showDialog(context.getString(R.string.stillwater_settings_privacy));
+        List<OptionItem> policy = new ArrayList<>();
+        for (String line : ParentScreen.describePolicy(context)) {
+            policy.add(UiOptionItem.from(line));
+        }
+        button(context, dialog, R.string.stillwater_parent_settings, () -> ParentScreen.open(context));
+        dialog.appendStringsCategory(context.getString(R.string.stillwater_firewall_policy), policy);
+        dialog.appendLongTextCategory(context.getString(R.string.stillwater_firewall_about),
+                UiOptionItem.from(context.getString(R.string.stillwater_firewall_about_text)));
+        dialog.showDialog(context.getString(R.string.stillwater_firewall));
     }
 
     private static void showDevice(Context context) {

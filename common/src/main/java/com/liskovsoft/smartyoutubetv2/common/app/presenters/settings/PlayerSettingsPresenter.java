@@ -650,7 +650,7 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
                 option -> mPlayerTweaksData.setKeepFinishedActivityEnabled(option.isSelected()),
                 mPlayerTweaksData.isKeepFinishedActivityEnabled()));
 
-        if (VERSION.SDK_INT >= 21) {
+        if (VERSION.SDK_INT >= 21 && UpdateChannelsWorker.isAvailable(getContext())) {
             options.add(UiOptionItem.from(getContext().getString(R.string.disable_channels_service),
                     option -> {
                         if (!option.isSelected()) {

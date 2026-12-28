@@ -1,0 +1,204 @@
+package com.liskovsoft.smartyoutubetv2.common.stillwater
+
+import android.content.Context
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo
+import com.liskovsoft.sharedutils.helpers.MessageHelpers
+import com.liskovsoft.sharedutils.prefs.GlobalPreferences
+import com.liskovsoft.smartyoutubetv2.common.R
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard
+import io.github.y0dev.socialfirewall.model.Channel
+import io.github.y0dev.socialfirewall.model.ContentMetadata
+import io.github.y0dev.socialfirewall.model.PolicyDecision
+import io.github.y0dev.socialfirewall.model.PolicyDecision.Reason
+import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
+import io.github.y0dev.socialfirewall.model.Surface
+import io.reactivex.Observable
+
+/**
+ * Translates between the app and the Social Firewall. The rules are in the firewall only.<br/>
+ * Created by [ContentGuard], see CONTENT_GUARD in build.gradle.
+ */
+class StillwaterGuard : ContentGuard() {
+    override fun isVisible(video: Video, group: VideoGroup): Boolean {
+        if (video.isChapter) {
+            return true // a part of the video that is already playing
+        }
+
+        if (video.searchQuery != null && !video.hasVideo() && !video.hasChannel() && !video.hasPlaylist()) {
+            return isSearchEnabled
+        }
+
+        // The user's own playlists don't have a channel. Their content is filtered.
+        if (group.type == MediaGroup.TYPE_USER_PLAYLISTS && video.hasPlaylist() && !video.hasVideo() && !video.hasChannel()) {
+            return true
+        }
+
+        return !evaluate(describe(video, group), surfaceOf(group)).isBlocked
+    }
+
+    override fun getPlaybackBlock(video: Video, formatInfo: MediaItemFormatInfo): String? {
+        val metadata = ContentMetadata(
+            videoId = formatInfo.videoId ?: video.videoId,
+            channelId = formatInfo.channelId,
+            channelName = formatInfo.author,
+            isShorts = video.isShorts || isShorts(formatInfo),
+            isLive = formatInfo.isLive
+        )
+        val decision = evaluate(metadata, Surface.PLAYBACK)
+
+        return if (decision.isAllowed) null else GlobalPreferences.context()?.getString(messageOf(decision.reason)) ?: decision.reason.name
+    }
+
+    override fun canOpenChannel(context: Context?, channelId: String?): Boolean {
+        // A playlist that looks like a channel. Its content is filtered.
+        if (isPlaylist(channelId)) {
+            return true
+        }
+
+        val decision = Stillwater.firewall?.evaluateChannel(channelId)
+
+        if (decision?.isAllowed != true) {
+            showMessage(context, decision?.reason ?: Reason.POLICY_UNAVAILABLE)
+            return false
+        }
+
+        return true
+    }
+
+    override fun isSearchEnabled(): Boolean = isEnabled { it.searchEnabled }
+
+    override fun canOpenSearch(context: Context?): Boolean {
+        if (!isSearchEnabled) {
+            showMessage(context, if (isPolicyAvailable()) Reason.SEARCH_DISABLED else Reason.POLICY_UNAVAILABLE)
+        }
+
+        return isSearchEnabled
+    }
+
+    override fun isAutoplayEnabled(): Boolean = isEnabled { it.autoplayEnabled }
+
+    override fun isRecommendationsEnabled(): Boolean = isEnabled { it.recommendationsEnabled }
+
+    override fun getHomeObserve(): Observable<List<MediaGroup>> = StillwaterHome.observe()
+
+    override fun getSectionMessage(context: Context, sectionId: Int): ErrorFragmentData? {
+        val policy = Stillwater.firewall?.getCurrentPolicy()
+
+        val message = when {
+            sectionId == MediaGroup.TYPE_SETTINGS -> return null
+            policy == null || !isPolicyAvailable() -> R.string.stillwater_blocked_unavailable
+            sectionId == MediaGroup.TYPE_HOME ->
+                if (policy.approvedChannels.isEmpty()) R.string.stillwater_home_empty else return null
+            sectionId == MediaGroup.TYPE_HISTORY && !policy.watchHistoryEnabled -> messageOf(Reason.HISTORY_DISABLED)
+            isRecommendations(sectionId) && !policy.recommendationsEnabled -> messageOf(Reason.RECOMMENDATIONS_DISABLED)
+            else -> return null
+        }
+
+        return object : ErrorFragmentData {
+            override fun onAction() = ParentScreen.open(context)
+
+            override fun getMessage(): String = context.getString(message)
+
+            override fun getActionText(): String = context.getString(R.string.stillwater_parent_settings)
+        }
+    }
+
+    override fun onEmptyPage(context: Context): Boolean {
+        MessageHelpers.showLongMessage(context, R.string.stillwater_page_empty)
+        return true
+    }
+
+    override fun runProtected(context: Context, action: Runnable) = PinDialog.ask(context) { action.run() }
+
+    private fun evaluate(metadata: ContentMetadata, surface: Surface): PolicyDecision =
+        Stillwater.firewall?.evaluateContent(metadata, surface) ?: PolicyDecision.UNAVAILABLE
+
+    private fun isPolicyAvailable(): Boolean = Stillwater.firewall?.isPolicyAvailable() == true
+
+    private fun isEnabled(option: (SocialFirewallPolicy) -> Boolean): Boolean =
+        isPolicyAvailable() && Stillwater.firewall?.getCurrentPolicy()?.let(option) == true
+
+    private fun describe(video: Video, group: VideoGroup): ContentMetadata {
+        val pageId = Channel.normalizeId(pageChannelId(group))
+        // On the page of a channel the subtitle contains the views and the date instead of the name
+        val name = if (pageId != null && video.author == null) null else video.getAuthor()
+
+        return ContentMetadata(
+            videoId = video.videoId,
+            playlistId = video.playlistId ?: video.playlistParams ?: video.reloadPageKey ?: video.channelId?.takeIf(::isPlaylist),
+            channelId = video.channelId,
+            channelName = name,
+            isShorts = if (video.isShorts || group.type == MediaGroup.TYPE_SHORTS) true else null,
+            isLive = video.isLive,
+            listedOnChannelId = pageId
+        )
+    }
+
+    /** YouTube opens playlists the same way as channels, so their id may be in the same field */
+    private fun isPlaylist(channelId: String?): Boolean = channelId?.startsWith("VL") == true
+
+    private fun pageChannelId(group: VideoGroup): String? =
+        group.mediaGroup?.channelId ?: group.pageChannelId ?: pinnedItem(group)?.channelId
+
+    private fun surfaceOf(group: VideoGroup): Surface = when {
+        group.isPage || pinnedItem(group) != null -> Surface.CHANNEL
+        else -> surfaceOf(group.type)
+    }
+
+    private fun surfaceOf(type: Int): Surface = when (type) {
+        MediaGroup.TYPE_HOME -> Surface.HOME
+        MediaGroup.TYPE_SEARCH -> Surface.SEARCH
+        MediaGroup.TYPE_HISTORY -> Surface.HISTORY
+        MediaGroup.TYPE_CHANNEL,
+        MediaGroup.TYPE_CHANNEL_UPLOADS -> Surface.CHANNEL
+        MediaGroup.TYPE_SUBSCRIPTIONS,
+        MediaGroup.TYPE_USER_PLAYLISTS,
+        MediaGroup.TYPE_NOTIFICATIONS,
+        MediaGroup.TYPE_MY_VIDEOS,
+        MediaGroup.TYPE_PLAYBACK_QUEUE,
+        MediaGroup.TYPE_BLOCKED_CHANNELS -> Surface.LIBRARY
+        else -> Surface.RECOMMENDATIONS // also anything unknown
+    }
+
+    private fun isRecommendations(sectionId: Int): Boolean =
+        sectionId in 0..MediaGroup.TYPE_BLOCKED_CHANNELS && surfaceOf(sectionId) == Surface.RECOMMENDATIONS
+
+    /** A channel or a playlist that the user has added to the library */
+    private fun pinnedItem(group: VideoGroup): Video? = group.section?.data as? Video
+
+    /**
+     * YouTube doesn't tell whether a video is a Short, so this is the closest guess
+     */
+    private fun isShorts(formatInfo: MediaItemFormatInfo): Boolean {
+        val format = formatInfo.adaptiveFormats?.firstOrNull { it != null && it.width > 0 && it.height > 0 } ?: return false
+        val lengthSec = formatInfo.lengthSeconds?.toIntOrNull() ?: return false
+
+        return format.width < format.height && lengthSec in 1..MAX_SHORTS_LENGTH_SEC
+    }
+
+    private fun showMessage(context: Context?, reason: Reason) {
+        context?.let { MessageHelpers.showLongMessage(it, messageOf(reason)) }
+    }
+
+    private fun messageOf(reason: Reason): Int = when (reason) {
+        Reason.CHANNEL_BLOCKED -> R.string.stillwater_blocked_channel
+        Reason.SHORTS_DISABLED -> R.string.stillwater_blocked_shorts
+        Reason.LIVE_DISABLED -> R.string.stillwater_blocked_live
+        Reason.SEARCH_DISABLED -> R.string.stillwater_blocked_search
+        Reason.RECOMMENDATIONS_DISABLED -> R.string.stillwater_blocked_recommendations
+        Reason.HISTORY_DISABLED -> R.string.stillwater_blocked_history
+        Reason.CHANNEL_ID_MISSING,
+        Reason.MALFORMED_CONTENT -> R.string.stillwater_blocked_unknown
+        Reason.POLICY_UNAVAILABLE,
+        Reason.EVALUATION_FAILED -> R.string.stillwater_blocked_unavailable
+        else -> R.string.stillwater_blocked_not_approved
+    }
+
+    private companion object {
+        const val MAX_SHORTS_LENGTH_SEC = 180
+    }
+}

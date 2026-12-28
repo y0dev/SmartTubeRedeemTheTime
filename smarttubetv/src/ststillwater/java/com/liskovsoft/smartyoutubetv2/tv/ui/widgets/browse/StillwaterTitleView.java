@@ -18,6 +18,8 @@ import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
+import com.liskovsoft.smartyoutubetv2.common.stillwater.ParentScreen;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.ArrayList;
@@ -185,6 +187,9 @@ public class StillwaterTitleView extends NavigateTitleView {
         mTabSettings.setSelected(mSelectedSectionId == MediaGroup.TYPE_SETTINGS);
         mTabLibrary.setSelected(isLibrary);
 
+        mTabSearch.setVisibility(ContentGuard.instance().isSearchEnabled() ? View.VISIBLE : View.GONE);
+        ((TextView) findViewById(R.id.stillwater_policy_status)).setText(ParentScreen.getStatus(getContext()));
+
         mWelcome.setVisibility(isHome ? View.VISIBLE : View.GONE);
         mChipsScroll.setVisibility(isLibrary ? View.VISIBLE : View.GONE);
 
@@ -216,7 +221,8 @@ public class StillwaterTitleView extends NavigateTitleView {
             }
         }
 
-        return mTabSearch;
+        // Nothing is selected until the sections are loaded
+        return mTabSearch.getVisibility() == View.VISIBLE ? mTabSearch : mTabSettings;
     }
 
     /**

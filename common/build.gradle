@@ -25,6 +25,9 @@ android {
         // More info: http://myhexaville.com/2017/03/10/android-multidex/
         // Additionally, you should extend your application from MultiDexApplication
         multiDexEnabled = true
+
+        // Subclass of ContentGuard. Empty: no restrictions.
+        buildConfigField 'String', 'CONTENT_GUARD', '""'
     }
 
     buildTypes {
@@ -51,6 +54,7 @@ android {
         ststillwater {
             // Modules without this flavor (submodules, exoplayer) are built as the stable one
             matchingFallbacks = ['ststable']
+            buildConfigField 'String', 'CONTENT_GUARD', '"com.liskovsoft.smartyoutubetv2.common.stillwater.StillwaterGuard"'
         }
     }
 }
@@ -103,6 +107,8 @@ dependencies {
     implementation 'com.jakewharton:process-phoenix:' + phoenixVersion
 
     implementation project(':leanbackassistant')
+
+    ststillwaterImplementation project(':socialfirewall')
 
     implementation project(':appupdatechecker2')
 
