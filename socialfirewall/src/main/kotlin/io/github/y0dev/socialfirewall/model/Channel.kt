@@ -28,6 +28,8 @@ class Channel @JvmOverloads constructor(
     companion object {
         private val ID_PATTERN = Regex("UC[A-Za-z0-9_-]{22}")
         private val SPACES = Regex("[\\s\\u00A0]+")
+        /** Some lists of YouTube have "Name • @handle" */
+        private val HANDLE = Regex(" • @\\S+$")
 
         /**
          * @return null if this isn't a channel id (e.g. a handle or a custom url)
@@ -35,7 +37,11 @@ class Channel @JvmOverloads constructor(
         @JvmStatic
         fun normalizeId(id: String?): String? = id?.trim()?.takeIf { ID_PATTERN.matches(it) }
 
+        /** Not a proof that it's the same channel, see [Channel.name] */
+        fun isSameName(first: String?, second: String?): Boolean =
+            normalizeName(first).let { it != null && it == normalizeName(second) }
+
         internal fun normalizeName(name: String?): String? =
-            name?.replace(SPACES, " ")?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+            name?.replace(SPACES, " ")?.trim()?.replace(HANDLE, "")?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
     }
 }

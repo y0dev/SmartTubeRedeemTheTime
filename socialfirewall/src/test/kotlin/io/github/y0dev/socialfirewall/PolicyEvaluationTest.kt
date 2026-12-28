@@ -54,6 +54,29 @@ class PolicyEvaluationTest {
     )
 
     @Test
+    fun newsStationPlaysWithoutApproval() {
+        val station = Channel(unlisted, "Local 8 News")
+        val news = policy.addNews(station, true)
+
+        check(news, video(station.id), Surface.PLAYBACK, Verdict.ALLOWED, Reason.NEWS_STATION)
+        check(news, video(null, station.name), Surface.HOME, Verdict.UNVERIFIED, Reason.CHANNEL_ID_MISSING)
+        // The exception is for the picked stations and not for everything that looks like news
+        check(news, video(id('D'), station.name), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        check(news.copy(newsEnabled = false), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        check(news.block(station), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        check(news.copy(blockedChannels = setOf(station)), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        check(news.removeNews(station), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+    }
+
+    @Test
+    fun handleAfterTheNameIsIgnored() {
+        check(policy, video(null, "Good Channel • @good"), Surface.HOME, Verdict.UNVERIFIED, Reason.CHANNEL_ID_MISSING)
+        check(policy, video(null, "Bad Channel • @bad"), Surface.HOME, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        check(policy, video(null, "Good Channel • Fans"), Surface.HOME, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        assertFalse(Channel.isSameName("@good", "@bad"))
+    }
+
+    @Test
     fun defaultPolicyPlaysNothing() {
         Surface.values().forEach {
             assertFalse(firewall(SocialFirewallPolicy()).evaluateContent(video(good.id), it).isAllowed)

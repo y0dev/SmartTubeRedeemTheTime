@@ -10,9 +10,13 @@ import java.util.Properties
  * Text form of the policy. Strict: a missing or odd value is an error and never falls back to a default.
  */
 internal object PolicyCodec {
-    private const val VERSION = "1"
+    private const val VERSION = "2"
+    /** Without the "continue" flag and the news */
+    private const val VERSION_1 = "1"
     private const val APPROVED = "approved"
     private const val BLOCKED = "blocked"
+    private const val LOCAL_NEWS = "localNews"
+    private const val NATIONAL_NEWS = "nationalNews"
 
     fun encode(policy: SocialFirewallPolicy): String {
         val data = Properties()
@@ -22,16 +26,21 @@ internal object PolicyCodec {
         data["search"] = policy.searchEnabled.toString()
         data["autoplay"] = policy.autoplayEnabled.toString()
         data["history"] = policy.watchHistoryEnabled.toString()
+        data["continue"] = policy.continueWatchingEnabled.toString()
+        data["news"] = policy.newsEnabled.toString()
         data["unlisted"] = policy.unlistedChannelsAllowed.toString()
         encodeChannels(data, APPROVED, policy.approvedChannels)
         encodeChannels(data, BLOCKED, policy.blockedChannels)
+        encodeChannels(data, LOCAL_NEWS, policy.localNews)
+        encodeChannels(data, NATIONAL_NEWS, policy.nationalNews)
         return StringWriter().also { data.store(it, null) }.toString()
     }
 
     @Throws(PolicyStorageException::class)
     fun decode(text: String): SocialFirewallPolicy = try {
         val data = Properties().apply { load(StringReader(text)) }
-        require(data.getProperty("version") == VERSION) { "Unknown policy version" }
+        val version = data.getProperty("version")
+        require(version == VERSION || version == VERSION_1) { "Unknown policy version" }
 
         SocialFirewallPolicy(
             recommendationsEnabled = data.flag("recommendations"),
@@ -39,9 +48,13 @@ internal object PolicyCodec {
             searchEnabled = data.flag("search"),
             autoplayEnabled = data.flag("autoplay"),
             watchHistoryEnabled = data.flag("history"),
+            continueWatchingEnabled = version == VERSION_1 || data.flag("continue"),
+            newsEnabled = version == VERSION_1 || data.flag("news"),
             unlistedChannelsAllowed = data.flag("unlisted"),
             approvedChannels = decodeChannels(data, APPROVED),
-            blockedChannels = decodeChannels(data, BLOCKED)
+            blockedChannels = decodeChannels(data, BLOCKED),
+            localNews = if (version == VERSION_1) emptySet() else decodeChannels(data, LOCAL_NEWS),
+            nationalNews = if (version == VERSION_1) emptySet() else decodeChannels(data, NATIONAL_NEWS)
         )
     } catch (e: IllegalArgumentException) {
         throw PolicyStorageException("Malformed policy", e)

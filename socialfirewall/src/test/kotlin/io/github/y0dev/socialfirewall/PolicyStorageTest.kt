@@ -8,6 +8,7 @@ import io.github.y0dev.socialfirewall.model.Surface
 import io.github.y0dev.socialfirewall.policy.LocalSocialFirewall
 import io.github.y0dev.socialfirewall.storage.FilePolicyStore
 import io.github.y0dev.socialfirewall.storage.PolicyCodec
+import io.github.y0dev.socialfirewall.storage.PolicyStorageException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -61,6 +62,38 @@ class PolicyStorageTest {
     }
 
     @Test
+    fun continueWatchingIsSaved() {
+        firewall().updatePolicy(policy.copy(continueWatchingEnabled = false))
+        assertFalse(firewall().getCurrentPolicy().continueWatchingEnabled)
+    }
+
+    @Test
+    fun newsStationsAreSaved() {
+        val local = Channel("UC" + "l".repeat(22), "Local 8")
+        val national = Channel("UC" + "n".repeat(22), "National")
+        firewall().updatePolicy(policy.addNews(local, true).addNews(national, false).copy(newsEnabled = false))
+
+        val saved = firewall().getCurrentPolicy()
+        assertEquals(setOf(local), saved.localNews)
+        assertEquals(setOf(national), saved.nationalNews)
+        assertFalse(saved.newsEnabled)
+    }
+
+    @Test
+    fun policyOfThePreviousVersionIsRead() {
+        val old = PolicyCodec.encode(policy).lines()
+            .filterNot { it.startsWith("continue=") || it.startsWith("news=") || it.contains("News.count=") }
+            .joinToString("\n") { if (it == "version=2") "version=1" else it }
+
+        assertEquals(policy, PolicyCodec.decode(old))
+    }
+
+    @Test(expected = PolicyStorageException::class)
+    fun missingFlagOfTheCurrentVersionIsAnError() {
+        PolicyCodec.decode(PolicyCodec.encode(policy).lines().filterNot { it.startsWith("continue=") }.joinToString("\n"))
+    }
+
+    @Test
     fun editedFileBlocksEverything() {
         firewall().updatePolicy(policy)
         val text = file.readText()
@@ -108,7 +141,7 @@ class PolicyStorageTest {
         val text = PolicyCodec.encode(policy)
         assertEquals(policy, PolicyCodec.decode(text))
         listOf(
-            "version=1" to "version=2",
+            "version=2" to "version=3",
             "shorts=false" to "shorts=yes",
             "shorts=false" to "",
             "approved.count=1" to "approved.count=2",
