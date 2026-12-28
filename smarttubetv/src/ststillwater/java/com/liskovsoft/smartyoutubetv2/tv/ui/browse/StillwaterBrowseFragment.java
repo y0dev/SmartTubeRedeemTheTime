@@ -37,7 +37,6 @@ import java.util.List;
 public class StillwaterBrowseFragment extends BrowseFragment implements NavigationListener, StillwaterSidebar.Listener {
     private StillwaterTitleView mTitle;
     private StillwaterSidebar mNavigation;
-    private String mUnfinishedId;
     private int mLastLibrarySectionId = -1;
     private final Runnable mUpdateNavigation = this::updateNavigation;
     private final Runnable mOnPolicyChanged = () -> {
@@ -106,14 +105,23 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
         super.onResume();
         postUpdateNavigation(); // the policy could be changed
 
-        String unfinishedId = String.valueOf(StillwaterHome.getUnfinishedId());
-        // Something has been watched
-        if (mUnfinishedId != null && !mUnfinishedId.equals(unfinishedId) && isUnfinishedShown()) {
-            BrowsePresenter.instance(getContext()).refresh(false);
-        }
-        mUnfinishedId = unfinishedId;
+        updateUnfinished();
+        StillwaterHome.setSyncListener(this::updateUnfinished);
 
         ParentScreen.offerRestored(requireContext());
+    }
+
+    @Override
+    public void onPause() {
+        StillwaterHome.setSyncListener(null);
+        super.onPause();
+    }
+
+    /** Something has been watched */
+    private void updateUnfinished() {
+        if (getContext() != null && isUnfinishedShown() && StillwaterHome.isUnfinishedOutdated()) {
+            BrowsePresenter.instance(getContext()).refresh(false);
+        }
     }
 
     private boolean isUnfinishedShown() {

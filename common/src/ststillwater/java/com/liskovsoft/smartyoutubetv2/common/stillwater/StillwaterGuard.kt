@@ -168,7 +168,8 @@ class StillwaterGuard : ContentGuard() {
             }
             sectionId == SECTION_CONTINUE -> when {
                 !policy.continueWatchingEnabled -> R.string.stillwater_continue_off
-                !StillwaterHome.hasUnfinished() -> R.string.stillwater_continue_empty
+                // Otherwise, the other devices are asked first
+                !YouTubeServiceManager.instance().signInService.isSigned && !StillwaterHome.hasUnfinished() -> R.string.stillwater_continue_empty
                 else -> return null
             }
             sectionId == MediaGroup.TYPE_HISTORY && !policy.watchHistoryEnabled -> messageOf(Reason.HISTORY_DISABLED)

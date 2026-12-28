@@ -47,11 +47,14 @@ object StillwaterHome {
 
     private val cache = ConcurrentHashMap<String, Latest>()
 
+    @Volatile
+    private var shownUnfinishedId: String? = null
+
     /** Every row comes as soon as it's ready, in the order of the page */
     fun observe(): Observable<List<MediaGroup>> = Observable.defer {
         val policy = policy()
         val rows = listOf(
-            Observable.just(Row(R.string.stillwater_row_continue, unfinished())),
+            observeUnfinishedRow(),
             observeRecent(policy).map { Row(R.string.stillwater_row_recent, it) },
             observeList(HomeList.MUSIC, policy).map { Row(R.string.stillwater_music, it) },
             observeList(HomeList.FAMILY, policy).map { Row(R.string.stillwater_family, it) }
@@ -132,13 +135,36 @@ object StillwaterHome {
         listOf(Row(R.string.stillwater_my_channels, channels(policy()).map { toMediaItem(it) }))
     }
 
-    fun observeUnfinished(): Observable<List<MediaGroup>> = Observable.fromCallable { listOf(Row(R.string.stillwater_row_continue, unfinished())) }
+    fun observeUnfinished(): Observable<List<MediaGroup>> = observeUnfinishedRow()
+        .map<List<MediaGroup>> { listOf(it) }
+        .observeOn(AndroidSchedulers.mainThread())
+
+    /** Contains the videos that were started on the other devices of the account */
+    private fun observeUnfinishedRow(): Observable<Row> = Observable.defer {
+        shownUnfinishedId = null
+        WatchSync.await().observeOn(Schedulers.io()).map {
+            val items = unfinished()
+            shownUnfinishedId = getUnfinishedId(items)
+            Row(R.string.stillwater_row_continue, items)
+        }
+    }
+
+    /** @param listener called on the main thread when the positions of the other devices are here */
+    @JvmStatic
+    fun setSyncListener(listener: Runnable?) {
+        WatchSync.listener = listener
+        if (listener != null) {
+            WatchSync.start()
+        }
+    }
 
     fun hasUnfinished(): Boolean = unfinished().isNotEmpty()
 
-    /** Changes when a video is watched or marked as finished. Lets to find out that the rows are old. */
+    /** A video was watched or marked as finished, here or on another device. False while the row is loading. */
     @JvmStatic
-    fun getUnfinishedId(): String = unfinished().joinToString { it.videoId + it.badgeText }
+    fun isUnfinishedOutdated(): Boolean = shownUnfinishedId.let { it != null && it != getUnfinishedId(unfinished()) }
+
+    private fun getUnfinishedId(items: List<MediaItem>): String = items.joinToString { it.videoId + it.badgeText }
 
     private fun policy(): SocialFirewallPolicy = Stillwater.firewall?.getCurrentPolicy() ?: SocialFirewallPolicy()
 
@@ -146,7 +172,7 @@ object StillwaterHome {
         policy.activeChannels.sortedBy { it.name?.lowercase() ?: it.id }
 
     /**
-     * From the playback positions that are saved on this device. Works without an account.
+     * From the playback positions that are saved on this device, see [WatchSync]. Works without an account.
      */
     private fun unfinished(): List<MediaItem> {
         val firewall = Stillwater.firewall ?: return emptyList()
@@ -157,7 +183,7 @@ object StillwaterHome {
 
         val states = VideoStateService.instance(GlobalPreferences.context())?.states?.toList().orEmpty()
 
-        return states.asReversed()
+        return WatchSync.sort(states.asReversed().distinctBy { it.video.videoId }, { it.video.videoId }, { it.timestamp })
             .filter { state -> !state.video.isLive && state.durationMs > 0 && state.positionMs * 100 / state.durationMs in UNFINISHED_PERCENT }
             // The channel could be blocked after the video was watched
             .filter { firewall.evaluateChannel(it.video.channelId).isAllowed }
