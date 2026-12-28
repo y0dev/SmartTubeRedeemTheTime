@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Look that differs between flavors. The values below keep the original one. -->
+<resources>
+    <bool name="card_focus_outline_enabled">false</bool>
+    <drawable name="card_focus_outline">@android:color/transparent</drawable>
+    <!-- Part of the main screen that is always taken by a sidebar -->
+    <dimen name="browse_sidebar_inset">0dp</dimen>
+    <!-- Show the whole channel picture on the video sized cards -->
+    <bool name="card_channel_fit_center">false</bool>
+</resources>

@@ -38,6 +38,10 @@ android {
         stbeta {}
         ststable {}
         stfdroid {}
+        ststillwater {
+            // Modules without this flavor (submodules, exoplayer) are built as the stable one
+            matchingFallbacks = ['ststable']
+        }
     }
 }
 

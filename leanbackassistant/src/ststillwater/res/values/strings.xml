@@ -1,0 +1,5 @@
+<resources>
+    <string name="search_label">Stillwater TV</string>
+    <string name="settings_description">Stillwater TV Videos</string>
+    <string translatable="false" name="search_authority">io.github.y0dev.stillwatertv</string>
+</resources>

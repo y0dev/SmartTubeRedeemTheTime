@@ -155,10 +155,18 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 (row) -> {
                     focusOnContentIfNeeded();
                     mBrowsePresenter.onSectionFocused(getSelectedHeaderId());
+                    onSectionSelected(getSelectedHeaderId());
                 }
         );
 
         getMainFragmentRegistry().registerFragment(PageRow.class, mSectionFragmentFactory);
+    }
+
+    /**
+     * Called after the content of the section has been requested
+     */
+    protected void onSectionSelected(int sectionId) {
+        // NOP
     }
 
     private int indexOf(long headerId) {
@@ -235,7 +243,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         });
     }
 
-    private int getSelectedHeaderId() {
+    protected int getSelectedHeaderId() {
         if (getSelectedPosition() >= mSectionRowAdapter.size()) {
             return -1;
         }

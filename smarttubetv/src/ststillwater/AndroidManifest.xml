@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools"
+          package="com.liskovsoft.smartyoutubetv2.tv">
+    <application>
+        <!-- Shown by the system while the app process starts -->
+        <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity"
+                  android:theme="@style/App.Theme.Stillwater.Splash" />
+        <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.signin.SignInActivity"
+                  android:theme="@style/App.Theme.Stillwater.GuidedStep"
+                  tools:replace="android:theme" />
+        <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.adddevice.AddDeviceActivity"
+                  android:theme="@style/App.Theme.Stillwater.GuidedStep"
+                  tools:replace="android:theme" />
+        <!-- Copies the parent settings through adb. Only the shell has this permission, other apps can't get it. -->
+        <provider android:name="com.liskovsoft.smartyoutubetv2.common.stillwater.ParentBackupProvider"
+                  android:authorities="${applicationId}.parentsettings"
+                  android:exported="true"
+                  android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

@@ -19,6 +19,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGrou
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
 import com.liskovsoft.sharedutils.rx.RxHelper;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
 import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
@@ -66,6 +67,10 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         super.onViewInitialized();
 
         if (mChannelId != null) {
+            if (!ContentGuard.instance().canOpenChannel(getContext(), mChannelId)) {
+                return;
+            }
+
             getView().clear();
             updateRows(obtainChannelObservable(mChannelId));
         } else if (!mPendingGroups.isEmpty()) {
@@ -147,7 +152,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     public void openChannel(String channelId) {
-        if (channelId == null) {
+        if (channelId == null || !ContentGuard.instance().canOpenChannel(getContext(), channelId)) {
             return;
         }
 
@@ -226,7 +231,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                 continue;
             }
 
-            VideoGroup group = VideoGroup.from(mediaGroup);
+            VideoGroup group = VideoGroup.fromPage(mediaGroup, mChannelId != null ? mChannelId : getChannelId());
             getView().update(group);
             mBrowseProcessor.process(group);
         }
@@ -374,7 +379,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                                     return;
                                 }
 
-                                VideoGroup replace = VideoGroup.from(mediaGroup);
+                                VideoGroup replace = VideoGroup.fromPage(mediaGroup, getChannelId());
                                 replace.setId(144);
                                 replace.setPosition(0);
                                 replace.setAction(VideoGroup.ACTION_REPLACE);
@@ -400,7 +405,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                         return;
                     }
 
-                    VideoGroup update = VideoGroup.from(items);
+                    VideoGroup update = VideoGroup.fromPage(items, getChannelId());
 
                     if (update.isEmpty()) {
                         MessageHelpers.showMessage(getContext(), R.string.nothing_found);

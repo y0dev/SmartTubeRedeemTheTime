@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- MOD: add custom widgets to the title -->
+
+<!--
+     Copyright (C) 2014 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+       xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <include layout="@layout/lb_title_view_logo"/>
+
+    <!-- Stillwater: the heading is gone until StillwaterTitleView.enableNavigation() is called -->
+    <LinearLayout android:id="@+id/stillwater_bar"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:layout_gravity="center_vertical|start">
+        <TextView
+            android:id="@+id/stillwater_heading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="20dp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/stillwater_text"
+            android:textSize="24sp"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/stillwater_policy_status"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/stillwater_pill"
+            android:gravity="center_vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:textColor="@color/stillwater_teal"
+            android:textSize="13sp"
+            android:visibility="gone" />
+        <androidx.leanback.widget.SearchOrbView
+            android:id="@+id/title_orb"
+            android:layout_height="wrap_content"
+            android:layout_width="wrap_content"
+            android:transitionGroup="true"
+            android:layout_gravity="center_vertical|start"
+            android:nextFocusRight="@id/account_orb"
+            android:visibility="invisible" />
+
+        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search.LongClickSearchOrbView
+            android:id="@+id/account_orb"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:transitionGroup="true"
+            android:layout_marginStart="@dimen/search_bar_right_items_margin"
+            android:nextFocusLeft="@id/title_orb"
+            android:nextFocusRight="@id/language_orb"
+            app:searchOrbIcon="@drawable/browse_title_account"
+            app:searchOrbColor="@color/orb_color"
+            app:searchOrbBrightColor="@color/orb_bright_color"
+            app:searchOrbIconColor="@color/orb_icon_color"
+            android:visibility="gone" />
+
+        <androidx.leanback.widget.SearchOrbView
+            android:id="@+id/language_orb"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:transitionGroup="true"
+            android:layout_marginStart="@dimen/search_bar_right_items_margin"
+            android:nextFocusLeft="@id/account_orb"
+            android:nextFocusRight="@id/exit_pip"
+            app:searchOrbIcon="@drawable/search_bar_language_orb"
+            app:searchOrbColor="@color/orb_color"
+            app:searchOrbBrightColor="@color/orb_bright_color"
+            app:searchOrbIconColor="@color/orb_icon_color"
+            android:visibility="gone" />
+
+        <androidx.leanback.widget.SearchOrbView
+            android:id="@+id/exit_pip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:transitionGroup="true"
+            android:layout_marginStart="@dimen/search_bar_right_items_margin"
+            android:nextFocusLeft="@id/language_orb"
+            app:searchOrbIcon="@drawable/browse_title_pip"
+            app:searchOrbColor="@color/orb_color"
+            app:searchOrbBrightColor="@color/orb_bright_color"
+            app:searchOrbIconColor="@color/orb_icon_color"
+            android:visibility="gone" />
+
+        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.TitleMarqueeTextViewCompat
+            android:id="@+id/pip_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/search_bar_right_items_margin"
+            android:layout_gravity="center_vertical"
+            android:maxWidth="@dimen/pip_title_max_width"
+            android:textSize="@dimen/pip_title_size"
+            style="?attr/browseTitleTextStyle"
+            android:ellipsize="marquee"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Stillwater: second row, the sections of the library -->
+    <HorizontalScrollView
+        android:id="@+id/stillwater_chips_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/stillwater_chip_height"
+        android:layout_marginTop="56dp"
+        android:focusable="false"
+        android:scrollbars="none"
+        android:visibility="gone">
+        <LinearLayout
+            android:id="@+id/stillwater_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+</merge>

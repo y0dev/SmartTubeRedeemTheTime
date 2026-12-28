@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150">
+  <!-- Stillwater TV mark: a peak at dusk over still water. Original artwork. -->
+  <defs>
+    <linearGradient id="peak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9DDD6"/><stop offset="1" stop-color="#4FB3AC"/></linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8AB4D8"/><stop offset="1" stop-color="#3F6C8F"/></linearGradient>
+  </defs>
+  <path d="M10 98 54 46q5-6 10 0l44 52Z" fill="url(#far)"/>
+  <path d="M58 98 113 17q6-9 12 0l65 81Z" fill="url(#peak)"/>
+  <path d="M119 12.5q3.200 0 6 4.500L190 98h-52L112 62l12-18Z" fill="#0B1118" fill-opacity=".20"/>
+  <g stroke-linecap="round" stroke-width="7" fill="none">
+    <path d="M22 112H178" stroke="#4FB3AC"/>
+    <path d="M52 127H156" stroke="#4FB3AC" stroke-opacity=".7"/>
+    <path d="M84 142H130" stroke="#4FB3AC" stroke-opacity=".45"/>
+  </g>
+</svg>

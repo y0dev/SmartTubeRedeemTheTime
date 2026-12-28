@@ -24,6 +24,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyErro
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.PasswordError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.SignInError;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
@@ -213,7 +214,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void initRowAndGridMapping() {
-        mRowMapping.put(MediaGroup.TYPE_HOME, getContentService().getHomeObserve());
+        Observable<List<MediaGroup>> guardedHome = ContentGuard.instance().getHomeObserve();
+        mRowMapping.put(MediaGroup.TYPE_HOME, guardedHome != null ? guardedHome : getContentService().getHomeObserve());
         mRowMapping.put(MediaGroup.TYPE_TRENDING, getContentService().getTrendingObserve());
         mRowMapping.put(MediaGroup.TYPE_KIDS_HOME, getContentService().getKidsHomeObserve());
         mRowMapping.put(MediaGroup.TYPE_SPORTS, getContentService().getSportsObserve());
@@ -229,6 +231,15 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mGridMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, getContentService().getSubscribedChannelsByNewContentObserve());
         mGridMapping.put(MediaGroup.TYPE_NOTIFICATIONS, getNotificationsService().getNotificationItemsObserve());
         mGridMapping.put(MediaGroup.TYPE_MY_VIDEOS, getContentService().getMyVideosObserve());
+
+        for (Map.Entry<BrowseSection, Observable<List<MediaGroup>>> entry : ContentGuard.instance().getExtraSections(getContext()).entrySet()) {
+            BrowseSection section = entry.getKey();
+            if (section.getType() == BrowseSection.TYPE_ROW) {
+                mRowMapping.put(section.getId(), entry.getValue());
+            } else {
+                mGridMapping.put(section.getId(), entry.getValue().map(groups -> groups.get(0)));
+            }
+        }
     }
 
     private void initPinnedSections() {
@@ -250,6 +261,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 }
             }
         }
+
+        mSections.addAll(ContentGuard.instance().getExtraSections(getContext()).keySet());
     }
 
     private void initPinnedCallbacks() {
@@ -306,7 +319,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         int bootSectionId = getSidebarService().getBootSectionId();
 
         // Empty Home on first run fix. Switch to something non-empty.
-        if (!getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
+        if (ContentGuard.instance().getHomeObserve() == null && !getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
             bootSectionId = MediaGroup.TYPE_MUSIC;
         }
 
@@ -645,6 +658,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void updateSection(BrowseSection section) {
+        ErrorFragmentData guardMessage = ContentGuard.instance().getSectionMessage(getContext(), section.getId());
+
+        if (guardMessage != null) {
+            getView().showProgressBar(false);
+            getView().showError(guardMessage);
+            return;
+        }
+
         switch (section.getType()) {
             case BrowseSection.TYPE_GRID:
             case BrowseSection.TYPE_SHORTS_GRID:
@@ -765,6 +786,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void updateVideoGrid(BrowseSection section, Observable<MediaGroup> group, int column) {
+        updateVideoGrid(section, group, column, null);
+    }
+
+    private void updateVideoGrid(BrowseSection section, Observable<MediaGroup> group, int column, Video page) {
         disposeActions();
 
         if (getView() == null) {
@@ -780,6 +805,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         // Stay on the same group in case of multiple subscribe calls
         VideoGroup baseGroup = VideoGroup.from(section, column);
         baseGroup.setAction(VideoGroup.ACTION_REPLACE);
+        if (page != null) {
+            baseGroup.setPage(ContentGuard.instance().getPageChannelId(page));
+        }
         getView().updateSection(baseGroup);
 
         if (group == null) {
@@ -931,7 +959,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
-        updateVideoGrid(mCurrentSection, ChannelUploadsPresenter.instance(getContext()).obtainUploadsObservable(item), 1, false);
+        updateVideoGrid(mCurrentSection, ChannelUploadsPresenter.instance(getContext()).obtainUploadsObservable(item), 1, item);
     }
 
     private boolean belongsToChannelUploadsMultiGrid(Video item) {
@@ -1189,8 +1217,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         getView().showProgressBar(false);
 
         if (getView().isEmpty() || error != null) {
-            ErrorFragmentData errorFragmentData;
-            if (error != null && !Helpers.containsAny(error.getMessage(), RxHelper.NULL_RESULT)) {
+            ErrorFragmentData errorFragmentData = null;
+            if (error == null && mCurrentSection != null) {
+                errorFragmentData = ContentGuard.instance().getEmptySectionMessage(getContext(), mCurrentSection.getId());
+            }
+            if (errorFragmentData != null) {
+                Log.d(TAG, "handleLoadError: nothing visible in the section");
+            } else if (error != null && !Helpers.containsAny(error.getMessage(), RxHelper.NULL_RESULT)) {
                 errorFragmentData = new CategoryEmptyError(getContext(), error);
             } else if (getSignInService().isSigned()) {
                 errorFragmentData = new CategoryEmptyError(getContext(), null);

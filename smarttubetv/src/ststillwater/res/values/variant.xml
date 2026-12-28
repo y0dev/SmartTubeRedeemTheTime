@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="card_focus_outline_enabled">true</bool>
+    <bool name="card_channel_fit_center">true</bool>
+</resources>

@@ -102,6 +102,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     private float mVideoGridScale;
     private final List<ColorScheme> mColorSchemes = new ArrayList<>();
     private int mColorSchemeIndex;
+    private int mDefaultColorSchemeIndex = 1;
     private int mChannelCategorySorting;
     private int mPlaylistsStyle;
     private boolean mIsUploadsOldLookEnabled;
@@ -421,6 +422,17 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 "App.Theme.Leanback.Blue.OLED.Browse",
                 "App.Theme.Leanback.Blue.Preferences",
                 mContext));
+
+        // Exists only in the Stillwater flavor. Keep it last: the selected index is persisted.
+        if (Helpers.getResourceId("App.Theme.Stillwater.Browse", "style", mContext) > 0) {
+            mDefaultColorSchemeIndex = mColorSchemes.size();
+            mColorSchemes.add(new ColorScheme(
+                    R.string.color_scheme_stillwater,
+                    "App.Theme.Stillwater.Player",
+                    "App.Theme.Stillwater.Browse",
+                    "App.Theme.Stillwater.Preferences",
+                    mContext));
+        }
     }
 
     private void restoreState() {
@@ -431,7 +443,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         //mIsCardAnimatedPreviewsEnabled = Helpers.parseBoolean(split, 0, true);
         mVideoGridScale = Helpers.parseFloat(split, 1, 1.0f); // 4 cards in a row
         mUIScale = Helpers.parseFloat(split, 2, 1.0f);
-        mColorSchemeIndex = Helpers.parseInt(split, 3, 1);
+        mColorSchemeIndex = Helpers.parseInt(split, 3, mDefaultColorSchemeIndex);
         mIsCardMultilineTitleEnabled = Helpers.parseBoolean(split, 4, true);
         mChannelCategorySorting = Helpers.parseInt(split, 5, CHANNEL_SORTING_LAST_VIEWED);
         mPlaylistsStyle = Helpers.parseInt(split, 6, PLAYLISTS_STYLE_GRID);

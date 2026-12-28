@@ -76,6 +76,7 @@ public class ChannelCardPresenter extends LongClickPresenter {
             
             textView.setBackgroundColor(backgroundColor);
             textView.setTextColor(textColor);
+            ViewUtil.setFocusOutline(v, hasFocus);
 
             if (!autoScrollEnabled) {
                 return;

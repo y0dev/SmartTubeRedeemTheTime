@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools"
+          package="com.liskovsoft.leanbackassistant">
+
+    <!-- The system search and the rows of the launcher show videos outside of the app, where Social Firewall can't filter them -->
+    <application>
+        <activity android:name=".search.SearchableActivity" tools:node="remove" />
+        <provider android:name=".search.VideoContentProvider" android:authorities="org.smarttube" tools:node="remove" />
+        <receiver android:name=".channels.UpdateChannelsReceiver" tools:node="remove" />
+    </application>
+
+</manifest>

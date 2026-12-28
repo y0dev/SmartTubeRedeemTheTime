@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView
+        android:layout_width="wrap_content"
+        android:layout_height="26dp"
+        android:layout_marginStart="6dp"
+        android:layout_marginBottom="22dp"
+        android:adjustViewBounds="true"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/stillwater_lockup" />
+    <TextView android:id="@+id/stillwater_item_home" android:text="@string/stillwater_tab_home" style="@style/Stillwater.SidebarItem" />
+    <TextView android:id="@+id/stillwater_item_news" android:text="@string/stillwater_news" style="@style/Stillwater.SidebarItem" />
+    <TextView android:id="@+id/stillwater_item_search" android:text="@string/stillwater_tab_search" style="@style/Stillwater.SidebarItem" />
+    <TextView android:id="@+id/stillwater_item_continue" android:text="@string/stillwater_row_continue" style="@style/Stillwater.SidebarItem" />
+    <TextView android:id="@+id/stillwater_item_library" android:text="@string/stillwater_tab_library" style="@style/Stillwater.SidebarItem" />
+    <TextView android:id="@+id/stillwater_item_settings" android:text="@string/stillwater_tab_settings" style="@style/Stillwater.SidebarItem" />
+    <Space
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+    <TextView android:id="@+id/stillwater_item_parent" android:text="@string/stillwater_parent_settings" style="@style/Stillwater.SidebarItem" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/stillwater_tagline"
+        android:textColor="@color/stillwater_text_muted"
+        android:textSize="12sp" />
+</merge>

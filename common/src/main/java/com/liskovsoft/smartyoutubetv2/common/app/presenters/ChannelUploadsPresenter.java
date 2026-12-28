@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.VideoActionPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
@@ -42,6 +43,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
     private Video mChannel;
     private MediaGroup mPendingGroup;
     private VideoGroup mBaseGroup;
+    private int mHiddenPages;
 
     public ChannelUploadsPresenter(Context context) {
         super(context);
@@ -138,6 +140,10 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
             return;
         }
 
+        if (item.channelId != null && !ContentGuard.instance().canOpenChannel(getContext(), item.channelId)) {
+            return;
+        }
+
         clear();
 
         mChannel = item;
@@ -193,6 +199,26 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
     }
 
     private void continueGroup(VideoGroup group) {
+        mHiddenPages = 0;
+        continueGroupInt(group);
+    }
+
+    /**
+     * @return true if the next page is loading instead of the one without visible items
+     */
+    private boolean skipHiddenPage(VideoGroup group) {
+        MediaGroup mediaGroup = group.getMediaGroup();
+
+        if (mHiddenPages >= ContentGuard.instance().getMaxHiddenPages() || mediaGroup == null || mediaGroup.getNextPageKey() == null) {
+            return false;
+        }
+
+        mHiddenPages++;
+        continueGroupInt(group);
+        return true;
+    }
+
+    private void continueGroupInt(VideoGroup group) {
         disposeActions();
 
         if (getView() == null) {
@@ -216,10 +242,17 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
         mScrollAction = getContentService().continueGroupObserve(mediaGroup)
                 .subscribe(
                         continueMediaGroup -> {
+                            int oldSize = group.getSize();
                             VideoGroup newGroup = VideoGroup.from(group, continueMediaGroup);
+                            if (newGroup.getSize() == oldSize && skipHiddenPage(newGroup)) {
+                                return;
+                            }
                             if (!continueMediaGroup.isEmpty()) {
                                 getView().update(newGroup);
                                 mBrowseProcessor.process(newGroup);
+                            }
+                            if (newGroup.isEmpty()) {
+                                ContentGuard.instance().onEmptyPage(getContext());
                             }
                         },
                         error -> {
@@ -268,7 +301,8 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
             return;
         }
 
-        mBaseGroup = mBaseGroup != null ? VideoGroup.from(mBaseGroup, mediaGroup) : VideoGroup.from(mediaGroup);
+        mBaseGroup = mBaseGroup != null ? VideoGroup.from(mBaseGroup, mediaGroup) :
+                VideoGroup.fromPage(mediaGroup, mChannel != null && !mChannel.hasPlaylist() ? ContentGuard.instance().getPageChannelId(mChannel) : null);
         if (mChannel != null && TextUtils.isEmpty(mBaseGroup.getTitle())) {
             mBaseGroup.setTitle(mChannel.getTitle());
         }
@@ -282,11 +316,16 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
             return;
         }
 
+        mHiddenPages = 0;
+        if (group.isEmpty() && skipHiddenPage(group)) {
+            return;
+        }
+
         getView().update(group);
         mBrowseProcessor.process(group);
 
         // Hide loading as long as first group received
-        if (!group.isEmpty()) {
+        if (!group.isEmpty() || ContentGuard.instance().onEmptyPage(getContext())) {
             getView().showProgressBar(false);
         }
     }

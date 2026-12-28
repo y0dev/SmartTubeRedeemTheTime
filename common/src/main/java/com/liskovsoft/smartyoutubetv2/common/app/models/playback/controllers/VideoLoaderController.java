@@ -16,6 +16,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.BasePlayerController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
@@ -283,6 +284,22 @@ public class VideoLoaderController extends BasePlayerController {
             MessageHelpers.showMessage(getContext(), formatInfo.getPaidContentText());
         }
 
+        String blockReason = formatInfo.isUnplayable() ? null : ContentGuard.instance().getPlaybackBlock(getVideo(), formatInfo);
+
+        if (blockReason != null) {
+            if (isEmbedPlayer()) {
+                player.finish();
+                return;
+            }
+
+            // Nothing is opened, suggested or started after that
+            player.setTitle(blockReason);
+            player.showProgressBar(false);
+            player.showOverlay(true);
+            player.showBackground(null);
+            return;
+        }
+
         if (formatInfo.isUnplayable()) {
             if (isEmbedPlayer()) {
                 player.finish();
@@ -296,7 +313,9 @@ public class VideoLoaderController extends BasePlayerController {
 
             // 18+ video or the video is hidden/removed
             player.showOverlay(true);
-            loadNextVideo(5_000);
+            if (ContentGuard.instance().isAutoplayEnabled() || mPlaylist.getNext() != null) {
+                loadNextVideo(5_000);
+            }
         } else if (acceptAdaptiveFormats(formatInfo) && formatInfo.containsDashFormats()) {
             Log.d(TAG, "Loading regular video in dash format...");
 
@@ -414,6 +433,12 @@ public class VideoLoaderController extends BasePlayerController {
         }
 
         if (isEmbedPlayer()) {
+            playbackMode = PlayerConstants.PLAYBACK_MODE_CLOSE;
+        }
+
+        // The user's own queue is played anyway (see below)
+        if (!ContentGuard.instance().isAutoplayEnabled() &&
+                playbackMode != PlayerConstants.PLAYBACK_MODE_ONE && playbackMode != PlayerConstants.PLAYBACK_MODE_PAUSE) {
             playbackMode = PlayerConstants.PLAYBACK_MODE_CLOSE;
         }
 
@@ -633,7 +658,8 @@ public class VideoLoaderController extends BasePlayerController {
      * The formats fetched while the engine started, once. A reload of the video fetches them again.
      */
     private Observable<MediaItemFormatInfo> takeFormatInfoObserve(Video video) {
-        Observable<MediaItemFormatInfo> formats = MediaServiceManager.getFormatInfoObserveNow(video.videoId, null);
+        Observable<MediaItemFormatInfo> formats =
+                ContentGuard.instance().beforePlayback(MediaServiceManager.getFormatInfoObserveNow(video.videoId, null));
 
         // Delivered after the load returns, like a fetch: a prefetch that's done (e.g. its formats were cached) would otherwise reach
         // the player inside onEngineInitialized, before the other controllers have had theirs. At the front of the main thread's

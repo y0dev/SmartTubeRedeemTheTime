@@ -24,6 +24,7 @@ import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter;
@@ -513,6 +514,10 @@ public class MediaServiceManager implements OnAccountChange {
     public static void chooseChannelPresenter(Context context, Video item) {
         if (item.hasVideo() || item.hasReloadPageKey()) { // a channel item from Channels section
             ChannelPresenter.instance(context).openChannel(item);
+            return;
+        }
+
+        if (item.channelId != null && !ContentGuard.instance().canOpenChannel(context, item.channelId)) {
             return;
         }
 

@@ -257,7 +257,13 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     private void initPinnedItems() {
+        boolean hideFeeds = mContext.getResources().getBoolean(R.bool.hide_feeds_by_default);
+
         for (int sectionId : mDefaultSections.values()) {
+            if (hideFeeds && isFeedSection(sectionId)) {
+                continue;
+            }
+
             // Hidden sections
             enableSection(sectionId, !Helpers.equalsAny(sectionId, new int[] {
                     MediaGroup.TYPE_NOTIFICATIONS,
@@ -266,6 +272,18 @@ public class SidebarService implements ProfileChangeListener {
                     MediaGroup.TYPE_BLOCKED_CHANNELS
             }));
         }
+    }
+
+    private static boolean isFeedSection(int sectionId) {
+        return Helpers.equalsAny(sectionId, new int[] {
+                MediaGroup.TYPE_SHORTS,
+                MediaGroup.TYPE_KIDS_HOME,
+                MediaGroup.TYPE_SPORTS,
+                MediaGroup.TYPE_LIVE,
+                MediaGroup.TYPE_GAMING,
+                MediaGroup.TYPE_NEWS,
+                MediaGroup.TYPE_MUSIC
+        });
     }
 
     private void cleanupPinnedItems() {

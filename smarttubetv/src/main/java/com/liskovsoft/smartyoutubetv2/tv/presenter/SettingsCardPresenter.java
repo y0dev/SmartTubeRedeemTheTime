@@ -54,6 +54,7 @@ public class SettingsCardPresenter extends Presenter {
             
             textView.setBackgroundColor(backgroundColor);
             textView.setTextColor(textColor);
+            ViewUtil.setFocusOutline(v, hasFocus);
 
             if (hasFocus) {
                 ViewUtil.enableMarquee(textView);

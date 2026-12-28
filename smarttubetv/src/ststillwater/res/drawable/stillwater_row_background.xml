@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rows of the settings panels -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <layer-list>
+            <item android:drawable="@color/stillwater_row_focus" />
+            <item>
+                <shape>
+                    <stroke android:width="@dimen/stillwater_focus_stroke" android:color="@color/stillwater_teal" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_pressed="true" android:drawable="@color/stillwater_row_focus" />
+    <item android:drawable="@android:color/transparent" />
+</selector>
