@@ -156,8 +156,12 @@ public class StillwaterTitleView extends NavigateTitleView {
         return button;
     }
 
-    private void updateNavigation() {
+    public void updateStatus() {
         ((TextView) findViewById(R.id.stillwater_policy_status)).setText(ParentScreen.getStatus(getContext()));
+    }
+
+    private void updateNavigation() {
+        updateStatus();
 
         mChipsScroll.setVisibility(isLibrarySelected() ? View.VISIBLE : View.GONE);
 

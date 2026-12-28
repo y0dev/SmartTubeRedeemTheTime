@@ -9,6 +9,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.BackupSettingsPresenter
+import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData
 import io.github.y0dev.socialfirewall.model.Channel
 import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
 import io.github.y0dev.socialfirewall.storage.PolicyStorageException
@@ -18,6 +19,10 @@ import io.github.y0dev.socialfirewall.storage.PolicyStorageException
  */
 object ParentScreen {
     private const val TAG = "ParentScreen"
+
+    /** Called after every change of the policy. The main screen is visible behind the settings. */
+    @JvmStatic
+    var changeListener: Runnable? = null
 
     private class Feature(
         val titleResId: Int,
@@ -96,7 +101,7 @@ object ParentScreen {
             return context.getString(R.string.stillwater_policy_unavailable)
         }
 
-        val count = firewall.getCurrentPolicy().activeChannels.size
+        val count = countApproved(context, firewall.getCurrentPolicy())
         return context.getString(R.string.stillwater_policy_active) + " · " +
             context.resources.getQuantityString(R.plurals.stillwater_policy_approved, count, count)
     }
@@ -110,11 +115,17 @@ object ParentScreen {
             return listOf(context.getString(R.string.stillwater_policy_unavailable))
         }
 
-        return describe(context, firewall.getCurrentPolicy())
+        val policy = firewall.getCurrentPolicy()
+        return describe(context, policy, countApproved(context, policy))
     }
 
-    private fun describe(context: Context, policy: SocialFirewallPolicy): List<String> {
-        val approved = policy.activeChannels.size
+    /** Without the channels that are hidden with "Block the channel" in the menu of a video. That list isn't a part of the policy. */
+    internal fun countApproved(context: Context, policy: SocialFirewallPolicy): Int {
+        val hidden = BlockedChannelData.instance(context)
+        return policy.activeChannels.count { !hidden.containsChannel(it.id, it.name) }
+    }
+
+    private fun describe(context: Context, policy: SocialFirewallPolicy, approved: Int = policy.activeChannels.size): List<String> {
         val blocked = policy.blockedChannels.size
         val news = policy.newsStations.size
 
@@ -259,6 +270,7 @@ object ParentScreen {
         try {
             val firewall = Stillwater.firewall ?: throw PolicyStorageException("No firewall")
             firewall.updatePolicy(update(firewall.getCurrentPolicy()))
+            changeListener?.run()
             return true
         } catch (e: PolicyStorageException) {
             Log.e(TAG, "Can't save the policy: %s", e)

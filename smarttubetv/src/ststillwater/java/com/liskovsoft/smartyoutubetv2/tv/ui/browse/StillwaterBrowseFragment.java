@@ -39,6 +39,11 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     private String mUnfinishedId;
     private int mLastLibrarySectionId = -1;
     private final Runnable mUpdateNavigation = this::updateNavigation;
+    private final Runnable mOnPolicyChanged = () -> {
+        if (mTitle != null) {
+            mTitle.post(mTitle::updateStatus);
+        }
+    };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -56,6 +61,7 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
         if (getTitleView() instanceof StillwaterTitleView) {
             mTitle = (StillwaterTitleView) getTitleView();
             mTitle.enableNavigation(this);
+            ParentScreen.setChangeListener(mOnPolicyChanged);
         }
 
         view.findViewById(R.id.browse_headers_dock).setVisibility(View.GONE);
@@ -110,6 +116,10 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
 
     @Override
     public void onDestroyView() {
+        if (ParentScreen.getChangeListener() == mOnPolicyChanged) {
+            ParentScreen.setChangeListener(null);
+        }
+
         if (mNavigation != null) {
             mNavigation.removeCallbacks(mUpdateNavigation);
             mNavigation = null;
