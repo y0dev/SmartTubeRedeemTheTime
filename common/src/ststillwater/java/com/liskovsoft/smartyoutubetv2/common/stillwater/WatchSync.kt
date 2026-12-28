@@ -9,6 +9,7 @@ import com.liskovsoft.sharedutils.prefs.GlobalPreferences
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State
+import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
 import io.github.y0dev.socialfirewall.SocialFirewall
 import io.github.y0dev.socialfirewall.model.Channel
@@ -19,19 +20,30 @@ import io.github.y0dev.socialfirewall.model.Surface
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
-import kotlin.math.abs
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 
 /**
  * Brings the playback positions of the other devices with the same account to this one.
  *
  * Every device already sends its positions to the YouTube history. The history doesn't tell when a position was changed,
  * so the last seen ones are remembered: one that has changed since then comes from another device, or was sent by this one.
+ * What has never reached the history (e.g. there was no connection) is sent again.
  */
 internal object WatchSync {
     private const val TAG = "WatchSync"
     private const val PREFS = "stillwater_watch_sync"
+    /** The last positions of the history */
     private const val KEY_SEEN = "seen"
+    /** The positions of this device that have reached the history. They aren't sent again, even if the user has cleared it. */
+    private const val KEY_SYNCED = "synced"
+    /** Marked as finished, but maybe not sent */
+    private const val KEY_PENDING = "pending"
+    private const val STARTED_PERCENT = 2
+    private const val MAX_SENT = 15
+    private const val MIN_POSITION_SEC = 3f // zero means finished
     private const val TOLERANCE_PERCENT = 2
     private const val FINISHED_PERCENT = 95
     private const val MAX_WAIT_SEC = 6L
@@ -39,7 +51,7 @@ internal object WatchSync {
     /** The history needs some time to show a position that was just sent */
     private val SENDING_MS = TimeUnit.MINUTES.toMillis(2)
 
-    /** A position on this device. No age if it was saved before the start of the app. */
+    /** A position on this device. No age if it was saved before the start of the app, or came from another device. */
     internal class Local(val percent: Int, val ageMs: Long?)
 
     private class Position(val item: MediaItem, val video: Video, val percent: Int)
@@ -48,6 +60,8 @@ internal object WatchSync {
     var listener: Runnable? = null
 
     private var running: Observable<Boolean>? = null
+    private val isSendingNow = AtomicBoolean()
+    private val received = ConcurrentHashMap<String, State>()
     private var syncedMs = 0L
 
     /** The newest first */
@@ -129,7 +143,7 @@ internal object WatchSync {
         val service = VideoStateService.instance(context) ?: return false
         val firewall = Stillwater.firewall ?: return false
         val channels = ChannelIndex(firewall.getCurrentPolicy().activeChannels)
-        val seen = readSeen(context)
+        val seen = read(context, KEY_SEEN)
         val newSeen = LinkedHashMap<String, Int>()
         var isChanged = false
 
@@ -150,16 +164,98 @@ internal object WatchSync {
             if (isNewer(position.percent, local, seen[id])) {
                 val newState = createState(position, state, firewall, channels) ?: continue
                 service.save(newState)
+                received[id] = newState
                 isChanged = true
             }
         }
 
-        writeSeen(context, newSeen)
+        write(context, KEY_SEEN, newSeen)
         history = positions.map { it.video.videoId }
         historyTimeMs = System.currentTimeMillis()
         Log.d(TAG, "Synced. Videos: %s, changed: %s", positions.size, isChanged)
+        Schedulers.io().scheduleDirect { sendMissing(context, service, firewall, positions.associate { it.video.videoId to it.percent }) }
         return isChanged
     }
+
+    private fun sendMissing(context: Context, service: VideoStateService, firewall: SocialFirewall, remote: Map<String, Int>) {
+        if (GeneralData.instance(context).historyState == GeneralData.HISTORY_DISABLED || !isSendingNow.compareAndSet(false, true)) {
+            return
+        }
+
+        try {
+            val synced = read(context, KEY_SYNCED)
+            val pending = read(context, KEY_PENDING)
+            val videos = sort(service.states.toList().asReversed().distinctBy { it.video.videoId }, { it.video.videoId }, { it.timestamp })
+                .filter { it.durationMs > 0 && it.video.videoId != null && !it.video.isLive && firewall.evaluateChannel(it.video.channelId).isAllowed }
+                .map { it to toLocal(it, service.sessionStartTimeMs) }
+
+            // Forget the videos that aren't on this device anymore
+            write(context, KEY_SYNCED, videos.mapNotNull { (state, local) ->
+                val id = state.video.videoId
+                val percent = remote[id]?.takeIf { isSame(it, local.percent) } ?: synced[id]
+                percent?.let { id to it }
+            }.toMap())
+
+            for (state in selectForSending(videos) { (state, local) ->
+                val id = state.video.videoId
+                needsSending(local, remote[id], synced[id], id in pending)
+            }.map { it.first }) {
+                if (listener == null) {
+                    return // a video is starting. The rest is for the next time.
+                }
+                send(context, state)
+            }
+        } finally {
+            isSendingNow.set(false)
+        }
+    }
+
+    private fun send(context: Context, state: State) {
+        val id = state.video.videoId
+
+        try {
+            val positionSec = (state.positionMs / 1_000f).coerceAtLeast(MIN_POSITION_SEC)
+            YouTubeServiceManager.instance().mediaItemService.updateHistoryPosition(id, positionSec)
+            write(context, KEY_SYNCED, read(context, KEY_SYNCED) + (id to (state.positionMs * 100 / state.durationMs).toInt()))
+            write(context, KEY_PENDING, read(context, KEY_PENDING) - id)
+        } catch (e: RuntimeException) { // no connection, not signed in
+            Log.e(TAG, "Can't send the position: %s", e)
+        }
+    }
+
+    /** Sends it now, or after the next sync if that fails */
+    fun sendFinished(state: State) {
+        val context = GlobalPreferences.context() ?: return
+        write(context, KEY_PENDING, read(context, KEY_PENDING) + (state.video.videoId to 100))
+        Schedulers.io().scheduleDirect { send(context, state) }
+    }
+
+    /**
+     * @param remote the position of the history, if any. This device has already accepted it if it's newer.
+     * @param synced the last position of this device that has reached the history
+     */
+    internal fun needsSending(local: Local, remote: Int?, synced: Int?, isPending: Boolean): Boolean = when {
+        isPending -> remote == null || !isSame(local.percent, remote)
+        isSending(local) || local.percent < STARTED_PERCENT || synced != null && isSame(local.percent, synced) -> false
+        remote == null -> local.percent < FINISHED_PERCENT
+        else -> !isSame(local.percent, remote)
+    }
+
+    /**
+     * The history puts the last sent video first. So the ones that should stay before the missing ones are sent too.
+     *
+     * @param items the newest first
+     */
+    internal fun <T> selectForSending(items: List<Pair<T, Local>>, isMissing: (Pair<T, Local>) -> Boolean): List<Pair<T, Local>> {
+        val candidates = items.map { it to isMissing(it) }
+            .filter { (item, missing) -> missing || item.second.percent in STARTED_PERCENT until FINISHED_PERCENT && !isSending(item.second) }
+            .take(MAX_SENT)
+
+        return candidates.take(candidates.indexOfLast { it.second } + 1).map { it.first }.asReversed()
+    }
+
+    private fun isSame(percent1: Int, percent2: Int): Boolean =
+        abs(percent1 - percent2) <= TOLERANCE_PERCENT || percent1 >= FINISHED_PERCENT && percent2 >= FINISHED_PERCENT
 
     /** It isn't saved if the video was opened with a link */
     private fun addTitle(video: Video, source: Video) {
@@ -172,7 +268,7 @@ internal object WatchSync {
 
     private fun toLocal(state: State, sessionStartMs: Long) = Local(
         (state.positionMs * 100 / state.durationMs).toInt(),
-        if (state.timestamp > sessionStartMs) System.currentTimeMillis() - state.timestamp else null
+        if (state.timestamp > sessionStartMs && received[state.video.videoId] !== state) System.currentTimeMillis() - state.timestamp else null
     )
 
     private fun isSending(local: Local?): Boolean = local?.ageMs != null && local.ageMs < SENDING_MS
@@ -184,10 +280,9 @@ internal object WatchSync {
      */
     internal fun isNewer(percent: Int, local: Local?, seen: Int?): Boolean = when {
         local == null -> percent < FINISHED_PERCENT
-        isSending(local) || abs(percent - local.percent) <= TOLERANCE_PERCENT -> false
-        percent >= FINISHED_PERCENT && local.percent >= FINISHED_PERCENT -> false
-        // Unknown. The history also contains what this device has sent before its last start.
-        seen == null -> local.ageMs == null
+        isSending(local) || isSame(percent, local.percent) -> false
+        // Unknown. Most likely it was watched further or marked as finished on another device.
+        seen == null -> local.ageMs == null || percent > local.percent
         else -> percent != seen
     }
 
@@ -257,12 +352,16 @@ internal object WatchSync {
         return later + groups.sortedBy { it.first }.flatMap { it.second }
     }
 
-    private fun readSeen(context: Context): Map<String, Int> = prefs(context).getString(KEY_SEEN, null).orEmpty().split(',')
+    private fun read(context: Context, key: String): Map<String, Int> = prefs(context).getString(key + accountKey(), null).orEmpty().split(',')
         .mapNotNull { entry -> entry.substringAfter(':', "").toIntOrNull()?.let { entry.substringBefore(':') to it } }
         .toMap()
 
-    private fun writeSeen(context: Context, seen: Map<String, Int>) =
-        prefs(context).edit().putString(KEY_SEEN, seen.entries.joinToString(",") { it.key + ":" + it.value }).apply()
+    @Synchronized
+    private fun write(context: Context, key: String, positions: Map<String, Int>) =
+        prefs(context).edit().putString(key + accountKey(), positions.entries.joinToString(",") { it.key + ":" + it.value }).apply()
+
+    /** The playback positions are separate for every account too */
+    private fun accountKey(): String = "_" + (YouTubeServiceManager.instance().signInService.selectedAccount?.name?.hashCode() ?: 0)
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

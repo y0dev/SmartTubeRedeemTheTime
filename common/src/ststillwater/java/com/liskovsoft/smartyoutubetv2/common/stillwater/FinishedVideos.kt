@@ -42,14 +42,11 @@ internal object FinishedVideos {
 
     private fun save(video: Video, durationMs: Long) {
         val speed = stateService()?.getByVideoId(video.videoId)?.speed ?: 1.0f
-        stateService()?.save(State(video.apply { markFullyViewed() }, durationMs, durationMs, speed))
+        val state = State(video.apply { markFullyViewed() }, durationMs, durationMs, speed)
+        stateService()?.save(state)
 
-        val service = YouTubeServiceManager.instance()
-
-        if (service.signInService.isSigned) {
-            RxHelper.execute(service.mediaItemService.updateHistoryPositionObserve(video.videoId, durationMs / 1_000f)) { error ->
-                Log.e(TAG, "Can't update the YouTube history: " + error.message)
-            }
+        if (YouTubeServiceManager.instance().signInService.isSigned) {
+            WatchSync.sendFinished(state)
         }
     }
 
