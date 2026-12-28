@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Intentionally empty. Upstream apks have another package id and signature. -->
+    <string-array name="update_urls" />
+</resources>

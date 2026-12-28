@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="hide_feeds_by_default">true</bool>
+    <bool name="plain_error_messages">true</bool>
+    <bool name="upstream_installers_enabled">false</bool>
+</resources>

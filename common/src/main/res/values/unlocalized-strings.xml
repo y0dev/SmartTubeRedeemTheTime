@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="msg_no_connection" translatable="false">Can\'t connect right now.\nCheck this TV\'s network connection, then open the section again.</string>
+    <string name="color_scheme_stillwater" translatable="false">Stillwater</string>
     <string name="releases_url" translatable="false">https://t.me/SmartTubeNewsEN</string>
     <string name="sources_url" translatable="false">https://github.com/yuliskov/SmartTubeNext</string>
     <string name="web_site_url" translatable="false">https://smarttubeapp.github.io</string>

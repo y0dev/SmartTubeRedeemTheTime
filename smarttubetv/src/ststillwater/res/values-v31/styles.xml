@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The system draws its own splash since Android 12 -->
+    <style name="App.Theme.Stillwater.Splash" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@drawable/stillwater_splash_window</item>
+        <item name="android:windowSplashScreenBackground">@color/stillwater_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/app_icon</item>
+    </style>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Stillwater palette. Text colors have at least 7:1 contrast on the background and surface. -->
+    <color name="stillwater_background">#0B1118</color>
+    <color name="stillwater_surface">#151D27</color>
+    <color name="stillwater_surface_raised">#1E2935</color>
+    <color name="stillwater_focus">#24414A</color>
+    <color name="stillwater_text">#F4F1EA</color>
+    <color name="stillwater_text_muted">#A3ADB8</color>
+    <color name="stillwater_teal">#4FB3AC</color>
+    <color name="stillwater_blue">#8AB4D8</color>
+    <color name="stillwater_alert">#A5483C</color>
+
+    <!-- Shared colors that the original views read directly -->
+    <color name="card_default_text">@color/stillwater_text</color>
+    <color name="card_selected_text_grey">@color/stillwater_text</color>
+    <color name="card_selected_background_white">@color/stillwater_focus</color>
+    <color name="card_selected_background_white_grey">@color/stillwater_focus</color>
+    <color name="orb_color">@color/stillwater_surface_raised</color>
+    <color name="orb_bright_color">@color/stillwater_focus</color>
+    <color name="orb_icon_color">@color/stillwater_text</color>
+    <!-- Sign-in link, live badge -->
+    <color name="red">#E58A7B</color>
+    <color name="lb_guidedactions_background">@color/stillwater_surface</color>
+    <color name="lb_guidedactions_background_dark">#111922</color>
+    <color name="dark_red">@color/stillwater_alert</color>
+    <color name="lb_error_background_color_translucent">@android:color/transparent</color>
+    <color name="lb_error_background_color_opaque">@color/stillwater_background</color>
+    <color name="lb_error_message">@color/stillwater_text_muted</color>
+    <color name="lb_search_bar_hint">@color/stillwater_text_muted</color>
+    <color name="lb_search_bar_text">@color/stillwater_text</color>
+    <color name="lb_preference_decor_list_background">#111922</color>
+</resources>

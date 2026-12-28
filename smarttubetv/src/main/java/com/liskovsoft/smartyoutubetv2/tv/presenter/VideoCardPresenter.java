@@ -71,6 +71,7 @@ public class VideoCardPresenter extends LongClickPresenter {
             @Override
             public void setSelected(boolean selected) {
                 updateCardBackgroundColor(this, selected);
+                ViewUtil.setFocusOutline(this, selected);
                 super.setSelected(selected);
             }
         };

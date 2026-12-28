@@ -10,6 +10,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.Tag;
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.User;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.LongClickPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.vineyard.TagCardView;
 
 public class TagPresenter extends LongClickPresenter {
@@ -34,6 +35,7 @@ public class TagPresenter extends LongClickPresenter {
             public void setSelected(boolean selected) {
                 updateCardBackgroundColor(this, selected);
                 updateCardTextColor(this, selected);
+                ViewUtil.setFocusOutline(this, selected);
                 super.setSelected(selected);
             }
         };

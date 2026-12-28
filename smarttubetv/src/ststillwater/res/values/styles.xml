@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Registered in MainUIData.initColorSchemes() -->
+    <style name="App.Theme.Stillwater.Browse" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@color/stillwater_background</item>
+        <item name="brandColor">@color/stillwater_background</item>
+        <item name="brandAccentColor">@color/orb_color</item>
+        <item name="shelfBackground">@color/stillwater_background</item>
+        <item name="cardDefaultBackground">@color/stillwater_surface</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Stillwater</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/stillwater_teal</item>
+    </style>
+    <style name="App.Theme.Stillwater.Player" parent="App.Theme.Leanback.Player">
+        <item name="playbackProgressPrimaryColor">@color/stillwater_teal</item>
+        <item name="playbackProgressSecondaryColor">@color/stillwater_text_muted</item>
+        <item name="playbackControlsIconHighlightColor">@color/stillwater_teal</item>
+        <item name="shelfBackground">@color/stillwater_background</item>
+        <item name="cardDefaultBackground">@color/stillwater_surface</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Stillwater</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/stillwater_teal</item>
+    </style>
+    <style name="App.Theme.Stillwater.Preferences" parent="App.Theme.Leanback.Preferences">
+        <item name="android:colorPrimary" tools:targetApi="21">@color/stillwater_surface</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/stillwater_teal</item>
+    </style>
+    <!-- Sign in, add device -->
+    <style name="App.Theme.Stillwater.GuidedStep" parent="App.Theme.Leanback.GuidedStep">
+        <item name="android:windowBackground">@color/stillwater_background</item>
+        <item name="guidedStepBackground">@color/stillwater_background</item>
+        <item name="guidedActionsSelectorDrawable">@drawable/stillwater_action_selector</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/stillwater_teal</item>
+    </style>
+    <style name="App.Theme.Stillwater.Splash" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@drawable/stillwater_splash_window</item>
+    </style>
+    <style name="ProgressBarHorizontal.Stillwater" parent="@android:style/Widget.ProgressBar.Horizontal">
+        <item name="android:progressDrawable">@drawable/progress_bar_stillwater</item>
+    </style>
+
+    <!-- Same as the library style but centered -->
+    <style name="Widget.Leanback.ErrorMessageStyle">
+        <item name="android:textAlignment">center</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textAppearance">@style/TextAppearance.Leanback.ErrorMessage</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">@integer/lb_error_message_max_lines</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Stillwater.Tab" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">@dimen/stillwater_tab_height</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">8dp</item>
+        <item name="android:background">@drawable/stillwater_tab_background</item>
+        <item name="android:textColor">@color/stillwater_tab_text</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <style name="Stillwater.Chip" parent="Stillwater.Tab">
+        <item name="android:layout_height">@dimen/stillwater_chip_height</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="Stillwater.Button" parent="Stillwater.Tab">
+        <item name="android:layout_marginEnd">0dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/stillwater_button_background</item>
+        <item name="android:textColor">@color/stillwater_text</item>
+    </style>
+</resources>

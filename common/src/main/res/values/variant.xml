@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behavior that differs between flavors. The values below keep the original one. -->
+<resources>
+    <!-- Hide the recommendation and topic feeds until the user enables them. This isn't a content filter. -->
+    <bool name="hide_feeds_by_default">false</bool>
+    <!-- Show a readable message instead of the exception. The exception goes to the log. -->
+    <bool name="plain_error_messages">false</bool>
+    <!-- Allow downloading apk files published by the upstream project -->
+    <bool name="upstream_installers_enabled">true</bool>
+</resources>

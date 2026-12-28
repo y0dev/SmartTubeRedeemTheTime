@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="stillwater_focus_stroke">3dp</dimen>
+    <!-- Size of the round buttons, the tallest item of the bar -->
+    <dimen name="stillwater_bar_height">52dp</dimen>
+    <dimen name="stillwater_tab_height">40dp</dimen>
+    <dimen name="stillwater_chip_height">32dp</dimen>
+</resources>

@@ -281,4 +281,13 @@ public class ViewUtil {
         int paddingExtra = (int) (4 * textView.getResources().getDisplayMetrics().density);
         textView.setPadding(textView.getPaddingLeft(), paddingExtra, textView.getPaddingRight(), paddingExtra);
     }
+
+    /**
+     * Outline of the focused card. Only in the flavors that provide it.
+     */
+    public static void setFocusOutline(View card, boolean isFocused) {
+        if (VERSION.SDK_INT >= 23 && card.getResources().getBoolean(R.bool.card_focus_outline_enabled)) {
+            card.setForeground(isFocused ? ContextCompat.getDrawable(card.getContext(), R.drawable.card_focus_outline) : null);
+        }
+    }
 }

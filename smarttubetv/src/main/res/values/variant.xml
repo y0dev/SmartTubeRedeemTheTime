@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Look that differs between flavors. The values below keep the original one. -->
+<resources>
+    <bool name="card_focus_outline_enabled">false</bool>
+    <drawable name="card_focus_outline">@android:color/transparent</drawable>
+</resources>

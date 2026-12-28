@@ -78,7 +78,7 @@ abstract class BridgePresenter extends BasePresenter<Void> implements MotherActi
     public void runBridgeInstaller(boolean force) {
         mForceInstall = force;
 
-        if (!checkLauncher()) {
+        if (!getContext().getResources().getBoolean(R.bool.upstream_installers_enabled) || !checkLauncher()) {
             onFinish();
             return;
         }
