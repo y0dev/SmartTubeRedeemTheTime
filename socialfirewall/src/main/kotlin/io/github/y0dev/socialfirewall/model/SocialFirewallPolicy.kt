@@ -7,6 +7,7 @@ package io.github.y0dev.socialfirewall.model
  *
  * @param continueWatchingEnabled whether unfinished videos are listed. Only a list on this device, so it's on by default.
  * @param newsEnabled whether the news stations can be watched. They are an exception: they don't have to be approved.
+ * @param subscriptionsEnabled whether the channels that the account is subscribed to can be watched without being approved one by one
  * @param unlistedChannelsAllowed whether channels that are in neither list can be watched
  */
 data class SocialFirewallPolicy @JvmOverloads constructor(
@@ -17,25 +18,34 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
     val watchHistoryEnabled: Boolean = false,
     val continueWatchingEnabled: Boolean = true,
     val newsEnabled: Boolean = true,
+    val subscriptionsEnabled: Boolean = false,
     val unlistedChannelsAllowed: Boolean = false,
     val approvedChannels: Set<Channel> = emptySet(),
     val blockedChannels: Set<Channel> = emptySet(),
     val localNews: Set<Channel> = emptySet(),
-    val nationalNews: Set<Channel> = emptySet()
+    val nationalNews: Set<Channel> = emptySet(),
+    /** A copy of the account's list, see [subscriptionsEnabled] */
+    val subscriptions: Set<Channel> = emptySet(),
+    /** The stations of other cities by the name of the city. A city without stations isn't kept. */
+    val cityNews: Map<String, Set<Channel>> = emptyMap()
 ) {
+    /** The approved channels and the subscriptions, if they are allowed */
+    val activeChannels: Set<Channel> get() = approvedChannels + (if (subscriptionsEnabled) subscriptions else emptySet()) - blockedChannels
+
+    /** All the stations that the parent has picked */
+    val newsStations: Set<Channel> get() = localNews + cityNews.values.flatten() + nationalNews
+
     /** The stations that can be watched right now */
-    val activeNews: Set<Channel> get() = if (newsEnabled) localNews + nationalNews - blockedChannels else emptySet()
+    val activeNews: Set<Channel> get() = if (newsEnabled) newsStations - blockedChannels else emptySet()
 
     fun approve(channel: Channel): SocialFirewallPolicy = copy(
         approvedChannels = approvedChannels - channel + channel,
         blockedChannels = blockedChannels - channel
     )
 
-    fun block(channel: Channel): SocialFirewallPolicy = copy(
+    fun block(channel: Channel): SocialFirewallPolicy = removeNews(channel).copy(
         approvedChannels = approvedChannels - channel,
-        blockedChannels = blockedChannels - channel + channel,
-        localNews = localNews - channel,
-        nationalNews = nationalNews - channel
+        blockedChannels = blockedChannels - channel + channel
     )
 
     fun remove(channel: Channel): SocialFirewallPolicy = copy(
@@ -43,7 +53,7 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
         blockedChannels = blockedChannels - channel
     )
 
-    /** A station is either local or national */
+    /** A station is either local, national or of another city */
     fun addNews(channel: Channel, isLocal: Boolean): SocialFirewallPolicy = removeNews(channel).let {
         it.copy(
             blockedChannels = blockedChannels - channel,
@@ -52,5 +62,20 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
         )
     }
 
-    fun removeNews(channel: Channel): SocialFirewallPolicy = copy(localNews = localNews - channel, nationalNews = nationalNews - channel)
+    /** @param city the case doesn't matter if the city exists */
+    fun addCityNews(channel: Channel, city: String): SocialFirewallPolicy {
+        val name = city.trim()
+        require(name.isNotEmpty()) { "The city is empty" }
+        val key = cityNews.keys.firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+
+        return removeNews(channel).let {
+            it.copy(blockedChannels = blockedChannels - channel, cityNews = it.cityNews + (key to it.cityNews[key].orEmpty() + channel))
+        }
+    }
+
+    fun removeNews(channel: Channel): SocialFirewallPolicy = copy(
+        localNews = localNews - channel,
+        nationalNews = nationalNews - channel,
+        cityNews = cityNews.mapValues { it.value - channel }.filterValues { it.isNotEmpty() }
+    )
 }

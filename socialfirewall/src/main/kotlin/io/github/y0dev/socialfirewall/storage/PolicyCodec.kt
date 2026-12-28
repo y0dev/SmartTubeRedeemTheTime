@@ -10,17 +10,18 @@ import java.util.Properties
  * Text form of the policy. Strict: a missing or odd value is an error and never falls back to a default.
  */
 internal object PolicyCodec {
-    private const val VERSION = "2"
-    /** Without the "continue" flag and the news */
-    private const val VERSION_1 = "1"
+    /** 1: without the "continue" flag and the news, 2: without the subscriptions, 3: without the news of other cities */
+    private const val VERSION = 4
     private const val APPROVED = "approved"
     private const val BLOCKED = "blocked"
     private const val LOCAL_NEWS = "localNews"
     private const val NATIONAL_NEWS = "nationalNews"
+    private const val SUBSCRIPTIONS = "subscriptions"
+    private const val CITIES = "cities"
 
     fun encode(policy: SocialFirewallPolicy): String {
         val data = Properties()
-        data["version"] = VERSION
+        data["version"] = VERSION.toString()
         data["recommendations"] = policy.recommendationsEnabled.toString()
         data["shorts"] = policy.shortsEnabled.toString()
         data["search"] = policy.searchEnabled.toString()
@@ -28,19 +29,26 @@ internal object PolicyCodec {
         data["history"] = policy.watchHistoryEnabled.toString()
         data["continue"] = policy.continueWatchingEnabled.toString()
         data["news"] = policy.newsEnabled.toString()
+        data["subscribed"] = policy.subscriptionsEnabled.toString()
         data["unlisted"] = policy.unlistedChannelsAllowed.toString()
         encodeChannels(data, APPROVED, policy.approvedChannels)
         encodeChannels(data, BLOCKED, policy.blockedChannels)
         encodeChannels(data, LOCAL_NEWS, policy.localNews)
         encodeChannels(data, NATIONAL_NEWS, policy.nationalNews)
+        encodeChannels(data, SUBSCRIPTIONS, policy.subscriptions)
+        data["$CITIES.count"] = policy.cityNews.size.toString()
+        policy.cityNews.entries.forEachIndexed { index, (city, stations) ->
+            data["$CITIES.$index.name"] = city
+            encodeChannels(data, "$CITIES.$index", stations)
+        }
         return StringWriter().also { data.store(it, null) }.toString()
     }
 
     @Throws(PolicyStorageException::class)
     fun decode(text: String): SocialFirewallPolicy = try {
         val data = Properties().apply { load(StringReader(text)) }
-        val version = data.getProperty("version")
-        require(version == VERSION || version == VERSION_1) { "Unknown policy version" }
+        val version = data.required("version").toInt()
+        require(version in 1..VERSION) { "Unknown policy version" }
 
         SocialFirewallPolicy(
             recommendationsEnabled = data.flag("recommendations"),
@@ -48,17 +56,25 @@ internal object PolicyCodec {
             searchEnabled = data.flag("search"),
             autoplayEnabled = data.flag("autoplay"),
             watchHistoryEnabled = data.flag("history"),
-            continueWatchingEnabled = version == VERSION_1 || data.flag("continue"),
-            newsEnabled = version == VERSION_1 || data.flag("news"),
+            continueWatchingEnabled = version < 2 || data.flag("continue"),
+            newsEnabled = version < 2 || data.flag("news"),
+            subscriptionsEnabled = version >= 3 && data.flag("subscribed"),
             unlistedChannelsAllowed = data.flag("unlisted"),
             approvedChannels = decodeChannels(data, APPROVED),
             blockedChannels = decodeChannels(data, BLOCKED),
-            localNews = if (version == VERSION_1) emptySet() else decodeChannels(data, LOCAL_NEWS),
-            nationalNews = if (version == VERSION_1) emptySet() else decodeChannels(data, NATIONAL_NEWS)
+            localNews = if (version < 2) emptySet() else decodeChannels(data, LOCAL_NEWS),
+            nationalNews = if (version < 2) emptySet() else decodeChannels(data, NATIONAL_NEWS),
+            subscriptions = if (version < 3) emptySet() else decodeChannels(data, SUBSCRIPTIONS),
+            cityNews = if (version < 4) emptyMap() else decodeCities(data)
         )
     } catch (e: IllegalArgumentException) {
         throw PolicyStorageException("Malformed policy", e)
     }
+
+    private fun decodeCities(data: Properties): Map<String, Set<Channel>> =
+        (0 until data.required("$CITIES.count").toInt()).associate { index ->
+            data.required("$CITIES.$index.name") to decodeChannels(data, "$CITIES.$index")
+        }
 
     private fun encodeChannels(data: Properties, list: String, channels: Set<Channel>) {
         data["$list.count"] = channels.size.toString()

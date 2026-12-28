@@ -18,16 +18,18 @@ import io.github.y0dev.socialfirewall.model.Surface
  * 3. it's a Short and those are turned off
  * 4. the channel is blocked
  * 5. the channel is approved (unless it's live and live is turned off for the channel)
- * 6. the channel is a news station
- * 7. the channel is in no list
+ * 6. the channel is a subscription of the account and those are allowed
+ * 7. the channel is a news station
+ * 8. the channel is in no list
  *
  * Without a channel id nothing is ever allowed. See [evaluateWithoutId].
  */
 internal class PolicyEvaluator(private val policy: SocialFirewallPolicy) {
     private val approved = policy.approvedChannels.associateBy { it.id }
     private val blocked = policy.blockedChannels.associateBy { it.id }
+    private val active = policy.activeChannels.mapTo(HashSet()) { it.id }
     private val news = policy.activeNews.mapTo(HashSet()) { it.id }
-    private val approvedNames = (policy.approvedChannels + policy.activeNews).mapNotNullTo(HashSet()) { Channel.normalizeName(it.name) }
+    private val approvedNames = (policy.approvedChannels + policy.activeChannels + policy.activeNews).mapNotNullTo(HashSet()) { Channel.normalizeName(it.name) }
     private val blockedNames = policy.blockedChannels.mapNotNullTo(HashSet()) { Channel.normalizeName(it.name) }
 
     fun evaluate(content: ContentMetadata, surface: Surface): PolicyDecision {
@@ -64,6 +66,7 @@ internal class PolicyEvaluator(private val policy: SocialFirewallPolicy) {
         return when {
             id in blocked -> blocked(Reason.CHANNEL_BLOCKED)
             id in approved -> allowed(Reason.CHANNEL_APPROVED)
+            id in active -> allowed(Reason.SUBSCRIPTION)
             id in news -> allowed(Reason.NEWS_STATION)
             policy.unlistedChannelsAllowed -> allowed(Reason.UNLISTED_CHANNEL_ALLOWED)
             else -> blocked(Reason.CHANNEL_NOT_APPROVED)

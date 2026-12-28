@@ -14,6 +14,7 @@ data class PolicyDecision(val verdict: Verdict, val reason: Reason) {
 
     enum class Reason {
         CHANNEL_APPROVED,
+        SUBSCRIPTION,
         NEWS_STATION,
         UNLISTED_CHANNEL_ALLOWED,
         CHANNEL_ID_MISSING,

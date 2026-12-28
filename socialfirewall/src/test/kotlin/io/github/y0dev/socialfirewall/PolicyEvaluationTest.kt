@@ -54,6 +54,21 @@ class PolicyEvaluationTest {
     )
 
     @Test
+    fun newsStationOfAnotherCityPlaysWithoutApproval() {
+        val station = Channel(unlisted, "Atlanta News")
+        val news = policy.addNews(station, true).addCityNews(station, "Atlanta")
+
+        // Only in one of the lists
+        assertEquals(emptySet<Channel>(), news.localNews)
+        assertEquals(mapOf("Boston" to setOf(station)), news.addCityNews(station, "Boston").cityNews)
+        check(news, video(station.id), Surface.PLAYBACK, Verdict.ALLOWED, Reason.NEWS_STATION)
+        check(news.copy(newsEnabled = false), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        check(news.block(station), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        assertEquals(emptyMap<String, Set<Channel>>(), news.removeNews(station).cityNews)
+        check(news.removeNews(station), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+    }
+
+    @Test
     fun newsStationPlaysWithoutApproval() {
         val station = Channel(unlisted, "Local 8 News")
         val news = policy.addNews(station, true)
@@ -66,6 +81,21 @@ class PolicyEvaluationTest {
         check(news.block(station), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
         check(news.copy(blockedChannels = setOf(station)), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
         check(news.removeNews(station), video(station.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+    }
+
+    @Test
+    fun subscriptionsPlayOnlyIfTheParentAllowsThem() {
+        val subscription = Channel(unlisted, "Subscribed Channel")
+        val off = policy.copy(subscriptions = setOf(subscription, bad))
+        val on = off.copy(subscriptionsEnabled = true)
+
+        check(off, video(unlisted), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        check(off, video(null, subscription.name), Surface.LIBRARY, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        check(on, video(unlisted), Surface.PLAYBACK, Verdict.ALLOWED, Reason.SUBSCRIPTION)
+        check(on, video(null, subscription.name), Surface.LIBRARY, Verdict.UNVERIFIED, Reason.CHANNEL_ID_MISSING)
+        check(on, video(null, subscription.name), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_ID_MISSING)
+        check(on, video(bad.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        assertEquals(setOf(good, subscription), on.activeChannels)
     }
 
     @Test

@@ -80,12 +80,40 @@ class PolicyStorageTest {
     }
 
     @Test
-    fun policyOfThePreviousVersionIsRead() {
-        val old = PolicyCodec.encode(policy).lines()
-            .filterNot { it.startsWith("continue=") || it.startsWith("news=") || it.contains("News.count=") }
-            .joinToString("\n") { if (it == "version=2") "version=1" else it }
+    fun newsOfOtherCitiesAreSaved() {
+        val first = Channel("UC" + "a".repeat(22), "Atlanta 1")
+        val second = Channel("UC" + "b".repeat(22), "Atlanta 2")
+        val other = Channel("UC" + "c".repeat(22), "São Paulo 1")
+        firewall().updatePolicy(policy.addCityNews(first, "Atlanta").addCityNews(second, "atlanta ").addCityNews(other, "São Paulo"))
 
-        assertEquals(policy, PolicyCodec.decode(old))
+        val saved = firewall().getCurrentPolicy()
+        assertEquals(mapOf("Atlanta" to setOf(first, second), "São Paulo" to setOf(other)), saved.cityNews)
+        assertEquals("Atlanta 2", saved.cityNews.getValue("Atlanta").last().name)
+    }
+
+    @Test
+    fun policiesOfThePreviousVersionsAreRead() {
+        val new4 = listOf("cities.count=")
+        val new3 = listOf("subscribed=", "subscriptions.count=")
+        val new2 = listOf("continue=", "news=", "localNews.count=", "nationalNews.count=")
+
+        mapOf("version=3" to new4, "version=2" to new4 + new3, "version=1" to new4 + new3 + new2).forEach { (version, missing) ->
+            val old = PolicyCodec.encode(policy).lines()
+                .filterNot { line -> missing.any { line.startsWith(it) } }
+                .joinToString("\n") { if (it == "version=4") version else it }
+
+            assertEquals(policy, PolicyCodec.decode(old))
+        }
+    }
+
+    @Test
+    fun subscriptionsAreSaved() {
+        val subscription = Channel("UC" + "s".repeat(22), "Subscription")
+        firewall().updatePolicy(policy.copy(subscriptionsEnabled = true, subscriptions = setOf(subscription)))
+
+        val saved = firewall().getCurrentPolicy()
+        assertTrue(saved.subscriptionsEnabled)
+        assertEquals(setOf(subscription), saved.subscriptions)
     }
 
     @Test(expected = PolicyStorageException::class)
@@ -141,7 +169,7 @@ class PolicyStorageTest {
         val text = PolicyCodec.encode(policy)
         assertEquals(policy, PolicyCodec.decode(text))
         listOf(
-            "version=2" to "version=3",
+            "version=4" to "version=5",
             "shorts=false" to "shorts=yes",
             "shorts=false" to "",
             "approved.count=1" to "approved.count=2",
