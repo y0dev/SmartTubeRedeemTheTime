@@ -63,14 +63,14 @@ object StillwaterHome {
 
     fun hasUnfinished(): Boolean = unfinished().isNotEmpty()
 
-    /** Changes when a video is watched. Lets to find out that the rows are old. */
+    /** Changes when a video is watched or marked as finished. Lets to find out that the rows are old. */
     @JvmStatic
-    fun getUnfinishedId(): String? = unfinished().firstOrNull()?.let { it.videoId + it.badgeText }
+    fun getUnfinishedId(): String = unfinished().joinToString { it.videoId + it.badgeText }
 
     private fun policy(): SocialFirewallPolicy = Stillwater.firewall?.getCurrentPolicy() ?: SocialFirewallPolicy()
 
     private fun channels(policy: SocialFirewallPolicy): List<Channel> =
-        (policy.approvedChannels - policy.blockedChannels).sortedBy { it.name?.lowercase() ?: it.id }
+        policy.activeChannels.sortedBy { it.name?.lowercase() ?: it.id }
 
     /**
      * From the playback positions that are saved on this device. Works without an account.
@@ -182,10 +182,12 @@ object StillwaterHome {
         itemType = MediaItem.TYPE_CHANNEL
     })
 
-    internal class Row(private val titleResId: Int, private val items: List<MediaItem>) : MediaGroup {
+    internal class Row(private val name: String?, private val items: List<MediaItem>) : MediaGroup {
+        constructor(titleResId: Int, items: List<MediaItem>) : this(GlobalPreferences.context()?.getString(titleResId), items)
+
         override fun getType(): Int = MediaGroup.TYPE_HOME
         override fun getMediaItems(): List<MediaItem> = items
-        override fun getTitle(): String? = GlobalPreferences.context()?.getString(titleResId)
+        override fun getTitle(): String? = name
         override fun getChannelId(): String? = null
         override fun getParams(): String? = null
         override fun getReloadPageKey(): String? = null

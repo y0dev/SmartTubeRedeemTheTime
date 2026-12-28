@@ -14,6 +14,9 @@
 
     <string name="stillwater_page_empty">Nothing here is from an approved channel</string>
 
+    <!-- The menu of a video (hold OK) -->
+    <string name="mark_as_watched">Mark as finished</string>
+
     <!-- Reasons -->
     <string name="stillwater_blocked_not_approved">This channel isn\'t approved</string>
     <string name="stillwater_blocked_channel">This channel is blocked</string>
@@ -70,7 +73,7 @@
     <string name="stillwater_news">News</string>
     <string name="stillwater_news_stations">News stations</string>
     <string name="stillwater_news_choose">Choose stations</string>
-    <string name="stillwater_news_setup">No news stations yet.\nA parent can pick local and national ones. They don\'t need to be approved channels.</string>
+    <string name="stillwater_news_setup">No news stations yet.\nA parent can pick local and national ones, and other cities. They don\'t need to be approved channels.</string>
     <string name="stillwater_news_empty">Your stations have no videos from this week</string>
     <string name="stillwater_news_off">News is turned off</string>
     <string name="stillwater_news_none">No stations yet</string>
@@ -80,6 +83,14 @@
     <string name="stillwater_news_add_local_hint">City or station name</string>
     <string name="stillwater_news_add_national">Add another national station</string>
     <string name="stillwater_news_add_national_hint">Station name or YouTube link</string>
+    <string name="stillwater_news_add_city">Add another city</string>
+    <string name="stillwater_news_add_city_hint">Name of the city, for example Atlanta</string>
+    <string name="stillwater_news_cities">Other cities</string>
+    <string name="stillwater_news_cities_none">No other cities yet</string>
+    <string name="stillwater_news_city">%s news stations</string>
+    <string name="stillwater_news_city_today">%s news today</string>
+    <string name="stillwater_news_city_week">%s news this week</string>
+    <string name="stillwater_news_city_latest">Latest %s news</string>
     <string name="stillwater_news_local_today">Local news today</string>
     <string name="stillwater_news_local_week">Local news this week</string>
     <string name="stillwater_news_local_latest">Latest local news</string>
@@ -93,18 +104,16 @@
     </plurals>
 
     <!-- Subscriptions of the account -->
-    <string name="stillwater_subscriptions">Approve my subscriptions</string>
+    <string name="stillwater_subscriptions">My subscriptions</string>
     <string name="stillwater_subscriptions_choose">Choose channels</string>
-    <plurals name="stillwater_subscriptions_all">
-        <item quantity="one">Approve %d subscription</item>
-        <item quantity="other">Approve all %d subscriptions</item>
-    </plurals>
-    <string name="stillwater_subscriptions_open">Approve subscriptions</string>
-    <string name="stillwater_subscriptions_empty">Your subscriptions show up here once a parent approves them.</string>
+    <string name="stillwater_subscriptions_all">Allow all my subscriptions</string>
+    <string name="stillwater_subscriptions_all_hint">Also the ones you add later on YouTube. Blocked channels stay blocked.</string>
+    <string name="stillwater_subscriptions_show">Show my subscriptions</string>
+    <string name="stillwater_subscriptions_empty">Your subscriptions are hidden until a parent allows them.</string>
     <string name="stillwater_subscriptions_sign_in">Sign in to YouTube first: Settings, Accounts</string>
     <string name="stillwater_subscriptions_loading">Loading the subscriptions…</string>
-    <string name="stillwater_subscriptions_working">Approving the subscriptions. This can take a few minutes. Keep the app open.</string>
-    <string name="stillwater_subscriptions_done">Approved %1$d of %2$d subscriptions</string>
+    <string name="stillwater_subscriptions_working">Adding your subscriptions. This can take a few minutes. Keep the app open.</string>
+    <string name="stillwater_subscriptions_done">%1$d of %2$d subscriptions can be watched</string>
     <string name="stillwater_subscriptions_unknown">Can\'t identify the channel, so it isn\'t approved: %s</string>
 
     <!-- Parent settings -->

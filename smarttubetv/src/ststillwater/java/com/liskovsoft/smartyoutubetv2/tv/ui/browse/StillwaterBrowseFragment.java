@@ -213,6 +213,13 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     }
 
     @Override
+    public void onShowSubscriptionsClicked() {
+        if (getContext() != null) {
+            ParentScreen.showSubscriptions(getContext());
+        }
+    }
+
+    @Override
     public View findContent() {
         View root = getView();
         View content = root != null ? root.findViewById(R.id.browse_container_dock) : null;
@@ -259,7 +266,11 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
         mNavigation.setSelectedSection(selectedId);
 
         if (mTitle != null) {
-            mTitle.setSections(getHeading(selectedId), library, selectedId);
+            mTitle.setSections(getHeading(selectedId), library, selectedId, ParentScreen.areSubscriptionsHidden());
+        }
+
+        if (getContext() != null) {
+            ParentScreen.syncSubscriptions(getContext());
         }
     }
 

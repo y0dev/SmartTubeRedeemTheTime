@@ -19,6 +19,13 @@ class StillwaterNewsTest {
     }
 
     @Test
+    fun cityNameIsCleanedUp() {
+        mapOf("atlanta" to "Atlanta", " new  york news " to "New York", "St. Louis" to "St. Louis", "newsham" to "Newsham")
+            .forEach { (text, city) -> assertEquals(city, AddChannel.toCityName(text)) }
+        listOf("", "  ", "123", "https://youtu.be/abc", "@wsb").forEach { assertNull(it, AddChannel.toCityName(it)) }
+    }
+
+    @Test
     fun olderOrUnknownAgesAreNotNews() {
         listOf("2mo ago", "3 months ago", "2w ago", "1 year ago", "414 watching", "vor 3 Stunden", "", null).forEach {
             assertNull(it, StillwaterNews.parseAgeMin(it))

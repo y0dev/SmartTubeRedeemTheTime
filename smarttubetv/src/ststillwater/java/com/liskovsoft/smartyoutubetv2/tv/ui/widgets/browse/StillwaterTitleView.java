@@ -11,6 +11,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.core.content.ContextCompat;
+
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.stillwater.ParentScreen;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -30,10 +32,14 @@ public class StillwaterTitleView extends NavigateTitleView {
     private ViewGroup mChips;
     private List<BrowseSection> mLibrary = new ArrayList<>();
     private int mSelectedSectionId = -1;
+    /** Not a section. The button that comes after them. */
+    private static final int SHOW_SUBSCRIPTIONS = -1;
+    private boolean mHasSubscriptionsButton;
 
     public interface NavigationListener {
         void onSectionClicked(int sectionId);
         void onSectionLongClicked(int sectionId);
+        void onShowSubscriptionsClicked();
     }
 
     public StillwaterTitleView(Context context) {
@@ -81,8 +87,9 @@ public class StillwaterTitleView extends NavigateTitleView {
 
     /**
      * @param library sections of the second row
+     * @param areSubscriptionsHidden offer to show them
      */
-    public void setSections(String heading, List<BrowseSection> library, int selectedSectionId) {
+    public void setSections(String heading, List<BrowseSection> library, int selectedSectionId, boolean areSubscriptionsHidden) {
         if (mListener == null) {
             return;
         }
@@ -91,10 +98,14 @@ public class StillwaterTitleView extends NavigateTitleView {
 
         mLibrary = library;
 
-        if (!isChipsActual()) {
+        if (!isChipsActual() || mHasSubscriptionsButton != areSubscriptionsHidden) {
+            mHasSubscriptionsButton = areSubscriptionsHidden;
             mChips.removeAllViews();
             for (BrowseSection section : library) {
                 mChips.addView(createChip(section));
+            }
+            if (areSubscriptionsHidden) {
+                mChips.addView(createSubscriptionsButton());
             }
         }
 
@@ -109,7 +120,7 @@ public class StillwaterTitleView extends NavigateTitleView {
     }
 
     private boolean isChipsActual() {
-        if (mChips.getChildCount() != mLibrary.size()) {
+        if (mChips.getChildCount() != mLibrary.size() + (mHasSubscriptionsButton ? 1 : 0)) {
             return false;
         }
 
@@ -136,6 +147,15 @@ public class StillwaterTitleView extends NavigateTitleView {
         return chip;
     }
 
+    private View createSubscriptionsButton() {
+        TextView button = (TextView) LayoutInflater.from(getContext()).inflate(R.layout.stillwater_chip, mChips, false);
+        button.setText(R.string.stillwater_subscriptions_show);
+        button.setTextColor(ContextCompat.getColor(getContext(), R.color.stillwater_teal));
+        button.setTag(SHOW_SUBSCRIPTIONS);
+        button.setOnClickListener(v -> mListener.onShowSubscriptionsClicked());
+        return button;
+    }
+
     private void updateNavigation() {
         ((TextView) findViewById(R.id.stillwater_policy_status)).setText(ParentScreen.getStatus(getContext()));
 
@@ -143,7 +163,7 @@ public class StillwaterTitleView extends NavigateTitleView {
 
         for (int i = 0; i < mChips.getChildCount(); i++) {
             View chip = mChips.getChildAt(i);
-            chip.setSelected((int) chip.getTag() == mSelectedSectionId);
+            chip.setSelected((int) chip.getTag() != SHOW_SUBSCRIPTIONS && (int) chip.getTag() == mSelectedSectionId);
         }
 
         // Replaced by the sidebar

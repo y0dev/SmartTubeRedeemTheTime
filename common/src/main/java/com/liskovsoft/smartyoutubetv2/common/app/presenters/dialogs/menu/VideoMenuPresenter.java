@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.CommentsController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCallback;
@@ -595,15 +596,21 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     }
 
     private void appendMarkAsWatchedButton() {
-        if (mVideo == null || !mVideo.hasVideo() || !mIsMarkAsWatchedButtonEnabled) {
+        if (mVideo == null || !mVideo.hasVideo() ||
+                (!mIsMarkAsWatchedButtonEnabled && !ContentGuard.instance().canMarkAsWatched(mVideo))) {
             return;
         }
 
         mDialogPresenter.appendSingleButton(
                 UiOptionItem.from(getContext().getString(R.string.mark_as_watched), optionItem -> {
-                    MediaServiceManager.instance().updateHistory(mVideo, mVideo.getDurationMs());
+                    boolean isSaved = ContentGuard.instance().markAsWatched(mVideo);
+                    if (!isSaved) {
+                        MediaServiceManager.instance().updateHistory(mVideo, mVideo.getDurationMs());
+                    }
                     mVideo.markFullyViewed();
-                    VideoStateService.instance(getContext()).save(new State(mVideo, mVideo.getDurationMs()));
+                    if (!isSaved) {
+                        VideoStateService.instance(getContext()).save(new State(mVideo, mVideo.getDurationMs()));
+                    }
                     Playlist.instance().sync(mVideo);
                     mDialogPresenter.closeDialog();
                 }));

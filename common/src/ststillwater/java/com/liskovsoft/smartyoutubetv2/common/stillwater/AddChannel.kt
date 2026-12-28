@@ -20,6 +20,7 @@ import io.reactivex.disposables.Disposable
 internal object AddChannel {
     private const val TAG = "AddChannel"
     private const val MAX_RESULTS = 20
+    private const val MAX_CITY_LENGTH = 40
     private val CHANNEL_ID = Regex("(?<![\\w-])UC[\\w-]{22}(?![\\w-])")
     private val VIDEO_LINK = Regex("(?:youtu\\.be/|[?&]v=|/shorts/|/live/|/embed/)([\\w-]{11})(?![\\w-])")
     private val HANDLE_LINK = Regex("youtube\\.com/(?:c/|user/)?(@?[^/?#\\s]+)")
@@ -36,17 +37,42 @@ internal object AddChannel {
     fun searchNews(context: Context, titleResId: Int, hintResId: Int, onResults: (List<Result>) -> Unit) =
         ask(context, titleResId, hintResId, { if (it.contains("news", ignoreCase = true)) it else "$it news" }, onResults)
 
+    /** @param onResults also gets the name of the city */
+    fun searchCity(context: Context, onResults: (String, List<Result>) -> Unit) {
+        SimpleEditDialog.show(PinDialog.topContext(context), context.getString(R.string.stillwater_news_add_city), context.getString(R.string.stillwater_news_add_city_hint), null) { text ->
+            val city = toCityName(text)
+
+            if (city == null) {
+                MessageHelpers.showLongMessage(context, R.string.stillwater_news_add_city_hint)
+                false
+            } else {
+                search(context, findByName("$city news")) { onResults(city, it) }
+                true
+            }
+        }
+    }
+
+    /** The keyboard of a TV starts with small letters. Returns null if it isn't a name, e.g. a link. */
+    internal fun toCityName(text: String): String? = text.trim()
+        .replace(Regex("\\s+news$", RegexOption.IGNORE_CASE), "")
+        .takeIf { name -> name.any { it.isLetter() } && name.length <= MAX_CITY_LENGTH && name.none { it in "/:@" } }
+        ?.split(Regex("\\s+"))?.joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
+
     private fun ask(context: Context, titleResId: Int, hintResId: Int, toQuery: (String) -> String, onResults: (List<Result>) -> Unit) {
         SimpleEditDialog.show(PinDialog.topContext(context), context.getString(titleResId), context.getString(hintResId), null) {
-            MessageHelpers.showMessage(context, R.string.stillwater_parent_loading)
-            load(context, find(it.trim(), toQuery)) { results ->
-                if (results.isEmpty()) {
-                    MessageHelpers.showLongMessage(context, R.string.stillwater_parent_not_found)
-                } else {
-                    onResults(results)
-                }
-            }
+            search(context, find(it.trim(), toQuery), onResults)
             true
+        }
+    }
+
+    private fun search(context: Context, results: Observable<List<Result>>, onResults: (List<Result>) -> Unit) {
+        MessageHelpers.showMessage(context, R.string.stillwater_parent_loading)
+        load(context, results) {
+            if (it.isEmpty()) {
+                MessageHelpers.showLongMessage(context, R.string.stillwater_parent_not_found)
+            } else {
+                onResults(it)
+            }
         }
     }
 

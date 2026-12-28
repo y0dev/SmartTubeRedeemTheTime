@@ -145,4 +145,18 @@ public class ContentGuard {
     public void runProtected(Context context, Runnable action) {
         action.run();
     }
+
+    /**
+     * Whether the menu of the video always has the item, even if it's turned off in the settings
+     */
+    public boolean canMarkAsWatched(@NonNull Video video) {
+        return false;
+    }
+
+    /**
+     * @return true if the variant has saved the position by itself
+     */
+    public boolean markAsWatched(@NonNull Video video) {
+        return false;
+    }
 }

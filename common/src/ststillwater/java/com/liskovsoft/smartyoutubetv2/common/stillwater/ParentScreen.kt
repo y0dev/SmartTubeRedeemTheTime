@@ -43,6 +43,22 @@ object ParentScreen {
     @JvmStatic
     fun openSubscriptions(context: Context) = PinDialog.ask(context) { Subscriptions.show(context, ::policy) { change(context, it) } }
 
+    /** Allows all channels that the account is subscribed to */
+    @JvmStatic
+    fun showSubscriptions(context: Context) = PinDialog.ask(context) { Subscriptions.enable(context) { change(context, it) } }
+
+    @JvmStatic
+    fun areSubscriptionsHidden(): Boolean =
+        Stillwater.firewall?.isPolicyAvailable() == true && !policy().subscriptionsEnabled && Subscriptions.isSigned()
+
+    /** Follows the changes of the account. Does nothing if the parent didn't allow the subscriptions. */
+    @JvmStatic
+    fun syncSubscriptions(context: Context) {
+        if (Stillwater.firewall?.isPolicyAvailable() == true && policy().subscriptionsEnabled) {
+            Subscriptions.sync(context) { change(context, it) }
+        }
+    }
+
     @JvmStatic
     fun openNews(context: Context) = PinDialog.ask(context) { NewsScreen(context, ::policy) { change(context, it) }.show { refresh(context) } }
 
@@ -80,7 +96,7 @@ object ParentScreen {
             return context.getString(R.string.stillwater_policy_unavailable)
         }
 
-        val count = firewall.getCurrentPolicy().approvedChannels.size
+        val count = firewall.getCurrentPolicy().activeChannels.size
         return context.getString(R.string.stillwater_policy_active) + " · " +
             context.resources.getQuantityString(R.plurals.stillwater_policy_approved, count, count)
     }
@@ -95,17 +111,16 @@ object ParentScreen {
         }
 
         val policy = firewall.getCurrentPolicy()
-        val approved = policy.approvedChannels.size
+        val approved = policy.activeChannels.size
         val blocked = policy.blockedChannels.size
-        val news = (policy.localNews + policy.nationalNews).size
+        val news = policy.newsStations.size
 
         return listOf(
             context.resources.getQuantityString(R.plurals.stillwater_policy_approved, approved, approved),
             context.resources.getQuantityString(R.plurals.stillwater_policy_blocked, blocked, blocked),
             context.resources.getQuantityString(R.plurals.stillwater_policy_news, news, news)
-        ) + features.map {
-            val state = if (it.isEnabled(policy)) R.string.stillwater_policy_on else R.string.stillwater_policy_off
-            context.getString(state, context.getString(it.titleResId))
+        ) + (listOf(R.string.stillwater_subscriptions_all to policy.subscriptionsEnabled) + features.map { it.titleResId to it.isEnabled(policy) }).map { (titleResId, isOn) ->
+            context.getString(if (isOn) R.string.stillwater_policy_on else R.string.stillwater_policy_off, context.getString(titleResId))
         }
     }
 

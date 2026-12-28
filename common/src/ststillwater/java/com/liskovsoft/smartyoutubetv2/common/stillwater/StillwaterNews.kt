@@ -4,6 +4,7 @@ import android.os.SystemClock
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
 import com.liskovsoft.sharedutils.mylogger.Log
+import com.liskovsoft.sharedutils.prefs.GlobalPreferences
 import com.liskovsoft.smartyoutubetv2.common.R
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
@@ -67,22 +68,28 @@ internal object StillwaterNews {
             .map { stories ->
                 fun of(channels: Set<Channel>) = channels.sortedBy { it.name }.mapNotNull { stories[it.id] }
 
+                val local = createRows(of(policy.localNews), text(R.string.stillwater_news_local_today), text(R.string.stillwater_news_local_week), text(R.string.stillwater_news_local_latest))
+                val cities = policy.cityNews.entries.sortedBy { it.key.lowercase() }.flatMap { (city, channels) ->
+                    createRows(of(channels), text(R.string.stillwater_news_city_today, city), text(R.string.stillwater_news_city_week, city), text(R.string.stillwater_news_city_latest, city))
+                }
+                val national = createRows(of(policy.nationalNews), text(R.string.stillwater_news_national_today), text(R.string.stillwater_news_national_week), text(R.string.stillwater_news_national_latest))
+
                 // NOTE: The list is changed by the presenter
-                (createRows(of(policy.localNews), R.string.stillwater_news_local_today, R.string.stillwater_news_local_week, R.string.stillwater_news_local_latest) +
-                    createRows(of(policy.nationalNews), R.string.stillwater_news_national_today, R.string.stillwater_news_national_week, R.string.stillwater_news_national_latest))
-                    .toMutableList()
+                (local + cities + national).toMutableList()
             }
     }
 
-    private fun createRows(stations: List<List<Story>>, todayResId: Int, weekResId: Int, latestResId: Int): List<MediaGroup> {
-        fun row(titleResId: Int, select: (List<Story>) -> List<Story>): MediaGroup = StillwaterHome.Row(
-            titleResId, stations.flatMap { select(it).take(MAX_STATION_VIDEOS) }.sortedBy { it.ageMin ?: 0 }.map { it.item }.take(MAX_ROW_VIDEOS)
+    private fun text(resId: Int, vararg args: Any): String? = GlobalPreferences.context()?.getString(resId, *args)
+
+    private fun createRows(stations: List<List<Story>>, today: String?, week: String?, latest: String?): List<MediaGroup> {
+        fun row(title: String?, select: (List<Story>) -> List<Story>): MediaGroup = StillwaterHome.Row(
+            title, stations.flatMap { select(it).take(MAX_STATION_VIDEOS) }.sortedBy { it.ageMin ?: 0 }.map { it.item }.take(MAX_ROW_VIDEOS)
         )
 
         return listOf(
-            row(todayResId) { stories -> stories.filter { it.ageMin != null && it.ageMin < DAY_MIN }.sortedBy { it.ageMin } },
-            row(weekResId) { stories -> stories.filter { it.ageMin != null && it.ageMin in DAY_MIN until WEEK_MIN }.sortedBy { it.ageMin } },
-            row(latestResId) { stories -> if (stories.any { it.ageMin != null && !it.item.isLive }) emptyList() else stories.filter { it.ageMin == null } }
+            row(today) { stories -> stories.filter { it.ageMin != null && it.ageMin < DAY_MIN }.sortedBy { it.ageMin } },
+            row(week) { stories -> stories.filter { it.ageMin != null && it.ageMin in DAY_MIN until WEEK_MIN }.sortedBy { it.ageMin } },
+            row(latest) { stories -> if (stories.any { it.ageMin != null && !it.item.isLive }) emptyList() else stories.filter { it.ageMin == null } }
         ).filterNot { it.isEmpty }
     }
 

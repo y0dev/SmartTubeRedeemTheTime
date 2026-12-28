@@ -99,7 +99,7 @@ class StillwaterGuard : ContentGuard() {
     /** The videos of an approved subscription don't mention the channel, and the page has a name but no id */
     override fun getPageChannelId(page: Video): String? = page.channelId
         ?: page.title.takeIf { page.hasReloadPageKey() && !page.hasPlaylist() }?.let { name ->
-            Stillwater.firewall?.getCurrentPolicy()?.approvedChannels?.firstOrNull { Channel.isSameName(it.name, name) }?.id
+            Stillwater.firewall?.getCurrentPolicy()?.activeChannels?.firstOrNull { Channel.isSameName(it.name, name) }?.id
         }
 
     override fun getEmptySectionMessage(context: Context, sectionId: Int): ErrorFragmentData? = when {
@@ -107,7 +107,10 @@ class StillwaterGuard : ContentGuard() {
         sectionId == SECTION_CONTINUE -> message(context, R.string.stillwater_continue_empty) { ParentScreen.open(context) }
         !YouTubeServiceManager.instance().signInService.isSigned -> null // the regular one offers to sign in
         sectionId == MediaGroup.TYPE_SUBSCRIPTIONS || sectionId == MediaGroup.TYPE_CHANNEL_UPLOADS ->
-            message(context, R.string.stillwater_subscriptions_empty, R.string.stillwater_subscriptions_open) { ParentScreen.openSubscriptions(context) }
+            if (ParentScreen.areSubscriptionsHidden())
+                message(context, R.string.stillwater_subscriptions_empty, R.string.stillwater_subscriptions_show) { ParentScreen.showSubscriptions(context) }
+            else
+                message(context, R.string.stillwater_page_empty, R.string.stillwater_subscriptions) { ParentScreen.openSubscriptions(context) }
         else -> message(context, R.string.stillwater_page_empty) { ParentScreen.open(context) }
     }
 
@@ -118,9 +121,9 @@ class StillwaterGuard : ContentGuard() {
             sectionId == MediaGroup.TYPE_SETTINGS -> return null
             policy == null || !isPolicyAvailable() -> R.string.stillwater_blocked_unavailable
             sectionId == MediaGroup.TYPE_HOME ->
-                if (policy.approvedChannels.isEmpty()) R.string.stillwater_home_empty else return null
+                if (policy.activeChannels.isEmpty()) R.string.stillwater_home_empty else return null
             sectionId == SECTION_MY_CHANNELS ->
-                if (policy.approvedChannels.isEmpty()) R.string.stillwater_home_empty else return null
+                if (policy.activeChannels.isEmpty()) R.string.stillwater_home_empty else return null
             sectionId == SECTION_NEWS -> when {
                 !policy.newsEnabled -> R.string.stillwater_news_off
                 policy.activeNews.isEmpty() ->
@@ -156,6 +159,13 @@ class StillwaterGuard : ContentGuard() {
     }
 
     override fun runProtected(context: Context, action: Runnable) = PinDialog.ask(context) { action.run() }
+
+    override fun canMarkAsWatched(video: Video): Boolean = FinishedVideos.canMark(video)
+
+    override fun markAsWatched(video: Video): Boolean {
+        FinishedVideos.mark(video)
+        return true
+    }
 
     private fun evaluate(metadata: ContentMetadata, surface: Surface): PolicyDecision =
         Stillwater.firewall?.evaluateContent(metadata, surface) ?: PolicyDecision.UNAVAILABLE
