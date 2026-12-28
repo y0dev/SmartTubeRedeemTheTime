@@ -1,7 +1,9 @@
 package io.github.y0dev.socialfirewall
 
 import io.github.y0dev.socialfirewall.model.Channel
+import io.github.y0dev.socialfirewall.model.ChannelContent
 import io.github.y0dev.socialfirewall.model.ContentMetadata
+import io.github.y0dev.socialfirewall.model.HomeList
 import io.github.y0dev.socialfirewall.model.PolicyDecision.Reason
 import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
 import io.github.y0dev.socialfirewall.model.Surface
@@ -93,15 +95,33 @@ class PolicyStorageTest {
     }
 
     @Test
+    fun homeListsAreSaved() {
+        val music = Channel("UC" + "m".repeat(22), "Songs")
+        val saved = policy.addToHome(HomeList.MUSIC, music, ChannelContent.PLAYLISTS)
+            .addToHome(HomeList.MUSIC, channel, ChannelContent.POPULAR)
+            .addToHome(HomeList.FAMILY, music, ChannelContent.LATEST)
+        firewall().updatePolicy(saved)
+
+        val lists = firewall().getCurrentPolicy().homeLists
+        assertEquals(mapOf(music to ChannelContent.PLAYLISTS, channel to ChannelContent.POPULAR), lists[HomeList.MUSIC])
+        assertEquals(mapOf(music to ChannelContent.LATEST), lists[HomeList.FAMILY])
+
+        val text = PolicyCodec.encode(saved)
+        assertRejected("unknown content") { PolicyCodec.decode(text.replace("music.0.content=playlists", "music.0.content=all")) }
+        assertRejected("missing content") { PolicyCodec.decode(text.replace("music.0.content=playlists", "")) }
+    }
+
+    @Test
     fun policiesOfThePreviousVersionsAreRead() {
-        val new4 = listOf("cities.count=")
+        val new5 = listOf("music.count=", "family.count=")
+        val new4 = new5 + "cities.count="
         val new3 = listOf("subscribed=", "subscriptions.count=")
         val new2 = listOf("continue=", "news=", "localNews.count=", "nationalNews.count=")
 
-        mapOf("version=3" to new4, "version=2" to new4 + new3, "version=1" to new4 + new3 + new2).forEach { (version, missing) ->
+        mapOf("version=4" to new5, "version=3" to new4, "version=2" to new4 + new3, "version=1" to new4 + new3 + new2).forEach { (version, missing) ->
             val old = PolicyCodec.encode(policy).lines()
                 .filterNot { line -> missing.any { line.startsWith(it) } }
-                .joinToString("\n") { if (it == "version=4") version else it }
+                .joinToString("\n") { if (it == "version=5") version else it }
 
             assertEquals(policy, PolicyCodec.decode(old))
         }
@@ -183,7 +203,7 @@ class PolicyStorageTest {
         val text = PolicyCodec.encode(policy)
         assertEquals(policy, PolicyCodec.decode(text))
         listOf(
-            "version=4" to "version=5",
+            "version=5" to "version=6",
             "shorts=false" to "shorts=yes",
             "shorts=false" to "",
             "approved.count=1" to "approved.count=2",

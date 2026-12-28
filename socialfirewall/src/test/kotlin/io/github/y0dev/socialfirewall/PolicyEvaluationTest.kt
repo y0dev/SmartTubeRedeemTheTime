@@ -2,7 +2,10 @@ package io.github.y0dev.socialfirewall
 
 import io.github.y0dev.socialfirewall.filters.ContentFilter
 import io.github.y0dev.socialfirewall.model.Channel
+import io.github.y0dev.socialfirewall.model.ChannelContent
+import io.github.y0dev.socialfirewall.model.ChannelIndex
 import io.github.y0dev.socialfirewall.model.ContentMetadata
+import io.github.y0dev.socialfirewall.model.HomeList
 import io.github.y0dev.socialfirewall.model.PolicyDecision.Reason
 import io.github.y0dev.socialfirewall.model.PolicyDecision.Verdict
 import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
@@ -142,6 +145,18 @@ class PolicyEvaluationTest {
     }
 
     @Test
+    fun severalArtistsAreListedIfOneIsApproved() {
+        listOf("Good Channel, Guest", "Good Channel and 2 more", "good channel & Guest", "Guest & Good Channel", "A, Good Channel and B").forEach { name ->
+            assertTrue(name, !firewall(policy).evaluateContent(video(null, name), Surface.HOME).isBlocked)
+            check(policy, video(null, name), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_ID_MISSING)
+            check(policy, video(unlisted, name), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        }
+        listOf("Guest, Other", "Good Channels, Guest", "Good Channel, Bad Channel", "Good Channel Fans", "Bad Channel, Good Channel").forEach { name ->
+            assertTrue(name, firewall(policy).evaluateContent(video(null, name), Surface.HOME).isBlocked)
+        }
+    }
+
+    @Test
     fun channelPageShowsItemsWithoutOwner() {
         check(policy, onPage(good.id), Surface.CHANNEL, Verdict.UNVERIFIED, Reason.CHANNEL_ID_MISSING)
         check(policy, onPage(bad.id), Surface.CHANNEL, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
@@ -226,6 +241,46 @@ class PolicyEvaluationTest {
         assertEquals("New name", renamed.approvedChannels.single().name)
         assertFalse(good in renamed.blockedChannels)
         assertTrue(renamed.remove(good).approvedChannels.isEmpty())
+    }
+
+    @Test
+    fun channelOfAHomeListIsApprovedUntilItIsBlocked() {
+        val channel = Channel(unlisted, "Songs")
+        val added = policy.addToHome(HomeList.MUSIC, channel, ChannelContent.POPULAR).addToHome(HomeList.FAMILY, channel, ChannelContent.LATEST)
+        check(added, video(unlisted), Surface.PLAYBACK, Verdict.ALLOWED, Reason.CHANNEL_APPROVED)
+        assertEquals(setOf(HomeList.FAMILY), added.removeFromHome(channel, HomeList.MUSIC).homeLists.keys)
+        assertTrue(channel in added.removeFromHome(channel).approvedChannels)
+
+        val blocked = added.block(channel)
+        assertTrue(blocked.homeLists.isEmpty())
+        check(blocked, video(unlisted), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        assertTrue(added.remove(channel).homeLists.isEmpty())
+        check(blocked.addToHome(HomeList.MUSIC, channel, ChannelContent.LATEST), video(unlisted), Surface.PLAYBACK, Verdict.ALLOWED, Reason.CHANNEL_APPROVED)
+    }
+
+    @Test
+    fun homeListKeepsTheOptionsOfAnApprovedChannel() {
+        val options = policy.approve(good.copy(shortsBlocked = true)).addToHome(HomeList.MUSIC, good, ChannelContent.LATEST)
+        assertTrue(options.approvedChannels.single().shortsBlocked)
+    }
+
+    /** An import can contain anything */
+    @Test
+    fun homeListAloneDoesNotAllowAChannel() = check(
+        policy.copy(homeLists = mapOf(HomeList.MUSIC to mapOf(Channel(unlisted) to ChannelContent.LATEST))),
+        video(unlisted), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED
+    )
+
+    @Test
+    fun indexFindsLikeTheComparison() {
+        val twin = Channel(id('D'), "good  channel")
+        val index = ChannelIndex(listOf(good, bad, twin, Channel(unlisted)))
+        assertEquals(listOf(good), index.findAll(good.id, "Bad Channel"))
+        assertEquals(listOf(good, twin), index.findAll(null, " GOOD\u00A0Channel • @good"))
+        assertEquals(good, index.find("@good", "Good Channel"))
+        assertTrue(index.findAll(null, null).isEmpty())
+        assertTrue(index.findAll(null, " ").isEmpty())
+        assertTrue(index.findAll(id('E'), "Good Channel").isEmpty())
     }
 
     private fun check(policy: SocialFirewallPolicy, content: ContentMetadata, surface: Surface, verdict: Verdict, reason: Reason) {

@@ -27,7 +27,9 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
     /** A copy of the account's list, see [subscriptionsEnabled] */
     val subscriptions: Set<Channel> = emptySet(),
     /** The stations of other cities by the name of the city. A city without stations isn't kept. */
-    val cityNews: Map<String, Set<Channel>> = emptyMap()
+    val cityNews: Map<String, Set<Channel>> = emptyMap(),
+    /** Only decides what is shown. Whether a channel can be watched depends on the other lists. An empty list isn't kept. */
+    val homeLists: Map<HomeList, Map<Channel, ChannelContent>> = emptyMap()
 ) {
     /** The approved channels and the subscriptions, if they are allowed */
     val activeChannels: Set<Channel> get() = approvedChannels + (if (subscriptionsEnabled) subscriptions else emptySet()) - blockedChannels
@@ -43,14 +45,25 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
         blockedChannels = blockedChannels - channel
     )
 
-    fun block(channel: Channel): SocialFirewallPolicy = removeNews(channel).copy(
+    fun block(channel: Channel): SocialFirewallPolicy = removeNews(channel).removeFromHome(channel).copy(
         approvedChannels = approvedChannels - channel,
         blockedChannels = blockedChannels - channel + channel
     )
 
-    fun remove(channel: Channel): SocialFirewallPolicy = copy(
+    fun remove(channel: Channel): SocialFirewallPolicy = removeFromHome(channel).copy(
         approvedChannels = approvedChannels - channel,
         blockedChannels = blockedChannels - channel
+    )
+
+    /** Also approves the channel. A channel can be in both lists. */
+    fun addToHome(list: HomeList, channel: Channel, content: ChannelContent): SocialFirewallPolicy {
+        // The saved entry contains the options of the channel
+        val approved = if (channel in approvedChannels && channel !in blockedChannels) this else approve(channel)
+        return approved.copy(homeLists = homeLists + (list to homeLists[list].orEmpty() + (channel to content)))
+    }
+
+    fun removeFromHome(channel: Channel, list: HomeList? = null): SocialFirewallPolicy = copy(
+        homeLists = homeLists.mapValues { if (list == null || list == it.key) it.value - channel else it.value }.filterValues { it.isNotEmpty() }
     )
 
     /** A station is either local, national or of another city */

@@ -9,6 +9,8 @@
     <string name="stillwater_continue_empty">Nothing to continue.\nVideos that you haven\'t finished appear here.</string>
     <string name="stillwater_continue_off">Continue watching is turned off</string>
     <string name="stillwater_row_recent">Recently uploaded</string>
+    <string name="stillwater_music">Music Mix</string>
+    <string name="stillwater_family">For the Family</string>
     <string name="stillwater_home_no_videos">No videos could be loaded.\nThe channels are in the library.</string>
     <string name="stillwater_home_empty">No channels are approved yet.\nA parent can add them in the parent settings.</string>
 
@@ -116,6 +118,17 @@
     <string name="stillwater_subscriptions_working">Adding your subscriptions. This can take a few minutes. Keep the app open.</string>
     <string name="stillwater_subscriptions_done">%1$d of %2$d subscriptions can be watched</string>
     <string name="stillwater_subscriptions_unknown">Can\'t identify the channel, so it isn\'t approved: %s</string>
+
+    <!-- Music Mix and For the Family -->
+    <string name="stillwater_list_channels">Channels in this row</string>
+    <string name="stillwater_list_suggested">Suggested channels</string>
+    <string name="stillwater_list_choose">Choose from my channels</string>
+    <string name="stillwater_list_content">Show on Home</string>
+    <string name="stillwater_list_remove">Remove from this row (stays approved)</string>
+    <string name="stillwater_list_added">Added and approved: %s</string>
+    <string name="stillwater_content_latest">Latest videos</string>
+    <string name="stillwater_content_popular">Popular videos</string>
+    <string name="stillwater_content_playlists">Playlists</string>
 
     <!-- Parent settings -->
     <string name="stillwater_parent_settings">Parent settings</string>

@@ -94,7 +94,7 @@ internal class PolicyEvaluator(private val policy: SocialFirewallPolicy) {
         }
 
         if (name != null) {
-            return if (name in approvedNames) unverified() else blocked(Reason.CHANNEL_NOT_APPROVED)
+            return if (name in approvedNames || isOneOfSeveral(name, approvedNames) && !isOneOfSeveral(name, blockedNames)) unverified() else blocked(Reason.CHANNEL_NOT_APPROVED)
         }
 
         val pageId = Channel.normalizeId(content.listedOnChannelId) ?: return blocked(Reason.CHANNEL_ID_MISSING)
@@ -103,11 +103,27 @@ internal class PolicyEvaluator(private val policy: SocialFirewallPolicy) {
         return if (page.isAllowed) unverified() else page
     }
 
+    /**
+     * E.g. "Owner and 2 more" or "Guest & Owner". The owner can be any of them. A name may contain the separators too.
+     */
+    private fun isOneOfSeveral(name: String, names: Set<String>): Boolean {
+        val separators = SEPARATOR.findAll(name).take(MAX_ARTISTS).toList()
+        val starts = listOf(0) + separators.map { it.range.last + 1 }
+        val ends = separators.map { it.range.first } + name.length
+
+        return starts.any { start -> ends.any { end -> start < end && name.substring(start, end) in names } }
+    }
+
     private fun surfaceBlock(surface: Surface): Reason? = when (surface) {
         Surface.RECOMMENDATIONS -> Reason.RECOMMENDATIONS_DISABLED.takeUnless { policy.recommendationsEnabled }
         Surface.SEARCH -> Reason.SEARCH_DISABLED.takeUnless { policy.searchEnabled }
         Surface.AUTOPLAY -> Reason.AUTOPLAY_DISABLED.takeUnless { policy.autoplayEnabled }
         Surface.HISTORY -> Reason.HISTORY_DISABLED.takeUnless { policy.watchHistoryEnabled }
         Surface.HOME, Surface.CHANNEL, Surface.LIBRARY, Surface.DEEP_LINK, Surface.PLAYBACK -> null
+    }
+
+    private companion object {
+        const val MAX_ARTISTS = 20
+        val SEPARATOR = Regex(", | and | & ")
     }
 }

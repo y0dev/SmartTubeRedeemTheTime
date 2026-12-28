@@ -122,7 +122,7 @@ internal object StillwaterNews {
     }
 
     private fun toStories(items: List<MediaItem>, station: Channel): List<Story> = items
-        .filter { it.videoId != null && !it.isUpcoming && belongsTo(it, station) }
+        .filter { it.videoId != null && !it.isUpcoming && StillwaterHome.belongsTo(it, station) }
         .distinctBy { it.videoId }
         .map { item ->
             val video = Video.from(item).apply {
@@ -132,13 +132,6 @@ internal object StillwaterNews {
             }
             Story(SimpleMediaItem.from(video), if (item.isLive) 0 else parseAgeMin(item.secondTitle))
         }
-
-    /** Stations also feature the videos of others. The real channel is checked again before the playback. */
-    private fun belongsTo(item: MediaItem, station: Channel): Boolean {
-        val id = Channel.normalizeId(item.channelId)
-        val author = item.author
-        return if (id != null) id == station.id else author == null || Channel.isSameName(author, station.name)
-    }
 
     /** @return the age in minutes if it's below a week or so, or null */
     fun parseAgeMin(text: CharSequence?): Int? {

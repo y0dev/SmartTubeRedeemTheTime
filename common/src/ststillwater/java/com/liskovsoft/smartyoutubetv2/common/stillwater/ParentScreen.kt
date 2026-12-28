@@ -11,6 +11,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.BackupSettingsPresenter
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData
 import io.github.y0dev.socialfirewall.model.Channel
+import io.github.y0dev.socialfirewall.model.HomeList
 import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
 import io.github.y0dev.socialfirewall.storage.PolicyStorageException
 
@@ -187,6 +188,8 @@ object ParentScreen {
         button(context, dialog, R.string.stillwater_parent_add) { AddChannel.start(context) { showChannel(context, it) } }
         button(context, dialog, R.string.stillwater_subscriptions) { Subscriptions.show(context, ::policy) { change(context, it) } }
         button(context, dialog, R.string.stillwater_news_stations) { NewsScreen(context, ::policy) { change(context, it) }.show {} }
+        button(context, dialog, R.string.stillwater_music) { HomeListScreen(context, HomeList.MUSIC, ::policy) { change(context, it) }.show() }
+        button(context, dialog, R.string.stillwater_family) { HomeListScreen(context, HomeList.FAMILY, ::policy) { change(context, it) }.show() }
         button(context, dialog, R.string.stillwater_parent_approved) { showChannels(context, R.string.stillwater_parent_approved) { it.approvedChannels } }
         button(context, dialog, R.string.stillwater_parent_blocked) { showChannels(context, R.string.stillwater_parent_blocked) { it.blockedChannels } }
 
