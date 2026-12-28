@@ -109,6 +109,7 @@ class StillwaterGuard : ContentGuard() {
         }
 
     override fun getEmptySectionMessage(context: Context, sectionId: Int): ErrorFragmentData? = when {
+        sectionId == MediaGroup.TYPE_HOME -> message(context, R.string.stillwater_home_no_videos) { ParentScreen.open(context) }
         sectionId == SECTION_NEWS -> message(context, R.string.stillwater_news_empty, R.string.stillwater_news_stations) { ParentScreen.openNews(context) }
         sectionId == SECTION_CONTINUE -> message(context, R.string.stillwater_continue_empty) { ParentScreen.open(context) }
         !YouTubeServiceManager.instance().signInService.isSigned -> null // the regular one offers to sign in

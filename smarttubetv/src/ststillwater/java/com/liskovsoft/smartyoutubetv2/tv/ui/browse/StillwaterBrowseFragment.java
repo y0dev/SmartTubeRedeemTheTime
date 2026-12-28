@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
 import android.os.Bundle;
+import android.view.FocusFinder;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -79,7 +80,13 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
             if (direction == (isRtl ? View.FOCUS_RIGHT : View.FOCUS_LEFT)) {
                 return mNavigation != null ? mNavigation.getSelectedItem() : focused;
             }
-            return original != null ? original.onFocusSearch(focused, direction) : null;
+            View next = original != null ? original.onFocusSearch(focused, direction) : null;
+            if (next == null && direction == View.FOCUS_DOWN) {
+                // Below the last row is nothing. Otherwise, the focus jumps to the bottom of the sidebar.
+                next = FocusFinder.getInstance().findNextFocus(frame, focused, direction);
+                return next != null ? next : focused;
+            }
+            return next;
         });
         // The frame takes focus when the content has nothing to focus on (loading, error)
         frame.setOnFocusChangeListener((v, hasFocus) -> {

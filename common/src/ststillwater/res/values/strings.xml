@@ -9,7 +9,7 @@
     <string name="stillwater_continue_empty">Nothing to continue.\nVideos that you haven\'t finished appear here.</string>
     <string name="stillwater_continue_off">Continue watching is turned off</string>
     <string name="stillwater_row_recent">Recently uploaded</string>
-    <string name="stillwater_row_channels">Approved channels</string>
+    <string name="stillwater_home_no_videos">No videos could be loaded.\nThe channels are in the library.</string>
     <string name="stillwater_home_empty">No channels are approved yet.\nA parent can add them in the parent settings.</string>
 
     <string name="stillwater_playlists_empty">There are no playlists in this account yet</string>

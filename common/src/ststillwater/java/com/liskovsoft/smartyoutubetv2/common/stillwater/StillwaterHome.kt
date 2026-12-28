@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
- * Home without the YouTube feed: unfinished videos, the approved channels and their latest videos.
+ * Home without the YouTube feed: unfinished videos and the latest ones of the approved channels. The channels are in the library.
  *
  * NOTE: The RSS feeds of YouTube contain the exact dates but most requests to them fail, so the channel pages are used.
  */
@@ -51,7 +51,7 @@ object StillwaterHome {
                 .concatMapEager({ channel -> loadLatest(channel).map { items -> items.map { toVideo(it, channel) } } }, MAX_REQUESTS, 1)
                 .toList()
                 .toObservable()
-                .map { pages -> createRows(filterVideos(subscribed.map { it.second }, policy), pages.map { filterVideos(it, policy) }, channels) }
+                .map { pages -> createRows(filterVideos(subscribed.map { it.second }, policy), pages.map { filterVideos(it, policy) }) }
         }
     }
 
@@ -161,7 +161,7 @@ object StillwaterHome {
     /**
      * The videos of a channel are sorted, but only have a rough age. So the newest ones of all channels come first, then the second ones.
      */
-    private fun createRows(subscribed: List<MediaItem>, videos: List<List<MediaItem>>, channels: List<Channel>): List<MediaGroup> {
+    private fun createRows(subscribed: List<MediaItem>, videos: List<List<MediaItem>>): List<MediaGroup> {
         val longest = videos.maxOfOrNull { it.size } ?: 0
         val others = (0 until longest).flatMap { index -> videos.mapNotNull { it.getOrNull(index) } }
         // The subscriptions are sorted by date
@@ -170,8 +170,7 @@ object StillwaterHome {
         // NOTE: The list is changed by the presenter
         return mutableListOf<MediaGroup>(
             Row(R.string.stillwater_row_continue, unfinished()),
-            Row(R.string.stillwater_row_recent, latest),
-            Row(R.string.stillwater_row_channels, channels.map { toMediaItem(it) })
+            Row(R.string.stillwater_row_recent, latest)
         ).apply { removeAll { it.isEmpty } }
     }
 
