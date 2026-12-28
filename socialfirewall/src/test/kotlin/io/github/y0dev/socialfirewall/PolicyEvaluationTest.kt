@@ -1,0 +1,190 @@
+package io.github.y0dev.socialfirewall
+
+import io.github.y0dev.socialfirewall.filters.ContentFilter
+import io.github.y0dev.socialfirewall.model.Channel
+import io.github.y0dev.socialfirewall.model.ContentMetadata
+import io.github.y0dev.socialfirewall.model.PolicyDecision.Reason
+import io.github.y0dev.socialfirewall.model.PolicyDecision.Verdict
+import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
+import io.github.y0dev.socialfirewall.model.Surface
+import io.github.y0dev.socialfirewall.policy.LocalSocialFirewall
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PolicyEvaluationTest {
+    private val good = Channel(id('A'), "Good Channel")
+    private val bad = Channel(id('B'), "Bad Channel")
+    private val unlisted = id('C')
+    private val policy = SocialFirewallPolicy(
+        searchEnabled = true,
+        approvedChannels = setOf(good),
+        blockedChannels = setOf(bad)
+    )
+
+    @Test
+    fun approvedChannelPlays() = check(policy, video(good.id), Surface.PLAYBACK, Verdict.ALLOWED, Reason.CHANNEL_APPROVED)
+
+    @Test
+    fun blockedChannelIsRejectedOnEverySurface() {
+        val open = policy.copy(
+            recommendationsEnabled = true, autoplayEnabled = true, watchHistoryEnabled = true, unlistedChannelsAllowed = true
+        )
+        Surface.values().forEach { check(open, video(bad.id), it, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED) }
+        assertTrue(firewall(open).evaluateChannel(bad.id).isBlocked)
+    }
+
+    @Test
+    fun channelInBothListsIsBlocked() = check(
+        policy.copy(approvedChannels = setOf(good, bad), unlistedChannelsAllowed = true),
+        video(bad.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED
+    )
+
+    @Test
+    fun unlistedChannelIsBlockedByDefault() {
+        check(policy, video(unlisted), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        assertTrue(firewall(policy).evaluateChannel(unlisted).isBlocked)
+    }
+
+    @Test
+    fun unlistedChannelPlaysIfTheParentAllowsIt() = check(
+        policy.copy(unlistedChannelsAllowed = true),
+        video(unlisted), Surface.PLAYBACK, Verdict.ALLOWED, Reason.UNLISTED_CHANNEL_ALLOWED
+    )
+
+    @Test
+    fun defaultPolicyPlaysNothing() {
+        Surface.values().forEach {
+            assertFalse(firewall(SocialFirewallPolicy()).evaluateContent(video(good.id), it).isAllowed)
+        }
+    }
+
+    @Test
+    fun nothingPlaysWithoutAChannelId() {
+        listOf(policy, policy.copy(unlistedChannelsAllowed = true)).forEach {
+            check(it, video(null, good.name), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_ID_MISSING)
+        }
+    }
+
+    @Test
+    fun nameNeverAllows() {
+        val open = policy.copy(recommendationsEnabled = true, autoplayEnabled = true, watchHistoryEnabled = true)
+        Surface.values().forEach { assertFalse(firewall(open).evaluateContent(video(null, good.name), it).isAllowed) }
+    }
+
+    @Test
+    fun copiedNameIsRejectedOnceTheIdIsKnown() {
+        check(policy, video(null, "  good\u00A0channel "), Surface.SEARCH, Verdict.UNVERIFIED, Reason.CHANNEL_ID_MISSING)
+        check(policy, video(unlisted, good.name), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+    }
+
+    @Test
+    fun searchHidesOtherNames() {
+        check(policy, video(null, "Someone"), Surface.SEARCH, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        check(policy, video(null, null), Surface.SEARCH, Verdict.BLOCKED, Reason.CHANNEL_ID_MISSING)
+        val open = policy.copy(unlistedChannelsAllowed = true)
+        check(open, video(null, "Someone"), Surface.SEARCH, Verdict.UNVERIFIED, Reason.CHANNEL_ID_MISSING)
+        check(open, video(null, bad.name), Surface.SEARCH, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+    }
+
+    @Test
+    fun channelPageShowsItemsWithoutOwner() {
+        check(policy, onPage(good.id), Surface.CHANNEL, Verdict.UNVERIFIED, Reason.CHANNEL_ID_MISSING)
+        check(policy, onPage(bad.id), Surface.CHANNEL, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        check(policy, onPage(unlisted), Surface.CHANNEL, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        check(policy, onPage(good.id).copy(channelName = "Guest"), Surface.CHANNEL, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        check(policy, onPage(good.id).copy(channelId = bad.id), Surface.CHANNEL, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+    }
+
+    @Test
+    fun disabledSurfacesBlockApprovedChannels() {
+        val closed = policy.copy(searchEnabled = false)
+        check(closed, video(good.id), Surface.SEARCH, Verdict.BLOCKED, Reason.SEARCH_DISABLED)
+        check(closed, video(good.id), Surface.RECOMMENDATIONS, Verdict.BLOCKED, Reason.RECOMMENDATIONS_DISABLED)
+        check(closed, video(good.id), Surface.AUTOPLAY, Verdict.BLOCKED, Reason.AUTOPLAY_DISABLED)
+        check(closed, video(good.id), Surface.HISTORY, Verdict.BLOCKED, Reason.HISTORY_DISABLED)
+        check(closed, video(good.id), Surface.HOME, Verdict.ALLOWED, Reason.CHANNEL_APPROVED)
+    }
+
+    @Test
+    fun enabledRecommendationsStillRespectTheLists() {
+        val open = policy.copy(recommendationsEnabled = true, autoplayEnabled = true)
+        listOf(Surface.RECOMMENDATIONS, Surface.AUTOPLAY).forEach {
+            check(open, video(good.id), it, Verdict.ALLOWED, Reason.CHANNEL_APPROVED)
+            check(open, video(unlisted), it, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        }
+    }
+
+    @Test
+    fun shorts() {
+        val short = video(good.id).copy(isShorts = true)
+        val enabled = policy.copy(shortsEnabled = true)
+        check(policy, short, Surface.PLAYBACK, Verdict.BLOCKED, Reason.SHORTS_DISABLED)
+        check(policy, video(null, good.name).copy(isShorts = true), Surface.SEARCH, Verdict.BLOCKED, Reason.SHORTS_DISABLED)
+        check(enabled, short, Surface.PLAYBACK, Verdict.ALLOWED, Reason.CHANNEL_APPROVED)
+        check(
+            enabled.approve(Channel(good.id, good.name, shortsBlocked = true)),
+            short, Surface.PLAYBACK, Verdict.BLOCKED, Reason.SHORTS_DISABLED
+        )
+    }
+
+    @Test
+    fun liveCanBeBlockedPerChannel() {
+        val noLive = policy.approve(Channel(good.id, good.name, liveBlocked = true))
+        check(noLive, video(good.id).copy(isLive = true), Surface.PLAYBACK, Verdict.BLOCKED, Reason.LIVE_DISABLED)
+        check(noLive, video(good.id).copy(isLive = false), Surface.PLAYBACK, Verdict.ALLOWED, Reason.CHANNEL_APPROVED)
+    }
+
+    @Test
+    fun deepLinks() {
+        check(policy, video(null), Surface.DEEP_LINK, Verdict.UNVERIFIED, Reason.CHANNEL_ID_MISSING)
+        check(policy, video(bad.id), Surface.DEEP_LINK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        check(policy, video(unlisted), Surface.DEEP_LINK, Verdict.BLOCKED, Reason.CHANNEL_NOT_APPROVED)
+        check(policy, ContentMetadata(channelId = bad.id), Surface.DEEP_LINK, Verdict.BLOCKED, Reason.CHANNEL_BLOCKED)
+        check(policy, ContentMetadata(playlistId = "PL1"), Surface.DEEP_LINK, Verdict.UNVERIFIED, Reason.CHANNEL_ID_MISSING)
+    }
+
+    @Test
+    fun malformedContent() {
+        check(policy, ContentMetadata(), Surface.HOME, Verdict.BLOCKED, Reason.MALFORMED_CONTENT)
+        check(policy, ContentMetadata(videoId = " ", channelId = good.id), Surface.PLAYBACK, Verdict.BLOCKED, Reason.MALFORMED_CONTENT)
+        listOf("", "@good", "UCshort", good.id + "x", good.id.lowercase()).forEach {
+            check(policy, video(it), Surface.PLAYBACK, Verdict.BLOCKED, Reason.CHANNEL_ID_MISSING)
+            assertTrue(firewall(policy).evaluateChannel(it).isBlocked)
+        }
+    }
+
+    @Test
+    fun filterKeepsOrderAndDropsUnknownItems() {
+        val filter = ContentFilter<String>(firewall(policy)) { if (it == "?") null else video(null, it) }
+        val source = listOf("Good Channel", "Someone", "?", "Bad Channel", "good channel")
+        assertEquals(listOf("Good Channel", "good channel"), filter.filter(source, Surface.SEARCH))
+        assertEquals(5, source.size)
+        assertEquals(emptyList<String>(), filter.filter(source, Surface.RECOMMENDATIONS))
+    }
+
+    @Test
+    fun policyEditsKeepAChannelInOneList() {
+        val blocked = policy.block(good)
+        assertFalse(good in blocked.approvedChannels)
+        assertTrue(good in blocked.blockedChannels)
+        val renamed = blocked.approve(Channel(good.id, "New name"))
+        assertEquals("New name", renamed.approvedChannels.single().name)
+        assertFalse(good in renamed.blockedChannels)
+        assertTrue(renamed.remove(good).approvedChannels.isEmpty())
+    }
+
+    private fun check(policy: SocialFirewallPolicy, content: ContentMetadata, surface: Surface, verdict: Verdict, reason: Reason) {
+        val decision = firewall(policy).evaluateContent(content, surface)
+        assertEquals("$surface", verdict, decision.verdict)
+        assertEquals("$surface", reason, decision.reason)
+    }
+
+    private fun firewall(policy: SocialFirewallPolicy) = LocalSocialFirewall(MemoryStore(policy)) { throw it }
+
+    private fun video(channelId: String?, name: String? = null) =
+        ContentMetadata(videoId = "aqz-KE-bpKQ", channelId = channelId, channelName = name)
+
+    private fun onPage(pageId: String) = video(null).copy(listedOnChannelId = pageId)
+}
