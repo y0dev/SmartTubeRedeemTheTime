@@ -56,7 +56,6 @@ public class StillwaterSidebar extends LinearLayout {
         inflate(context, R.layout.stillwater_sidebar, this);
 
         initSection(R.id.stillwater_item_home, R.drawable.icon_home, MediaGroup.TYPE_HOME);
-        initSection(R.id.stillwater_item_channels, R.drawable.icon_channels, StillwaterGuard.SECTION_MY_CHANNELS);
         initSection(R.id.stillwater_item_news, R.drawable.icon_news, StillwaterGuard.SECTION_NEWS);
         initSection(R.id.stillwater_item_continue, R.drawable.icon_history, StillwaterGuard.SECTION_CONTINUE);
         initSection(R.id.stillwater_item_settings, R.drawable.icon_settings, MediaGroup.TYPE_SETTINGS);

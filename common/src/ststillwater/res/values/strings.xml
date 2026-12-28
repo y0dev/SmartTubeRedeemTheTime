@@ -12,6 +12,7 @@
     <string name="stillwater_row_channels">Approved channels</string>
     <string name="stillwater_home_empty">No channels are approved yet.\nA parent can add them in the parent settings.</string>
 
+    <string name="stillwater_playlists_empty">There are no playlists in this account yet</string>
     <string name="stillwater_page_empty">Nothing here is from an approved channel</string>
 
     <!-- The menu of a video (hold OK) -->
@@ -124,6 +125,13 @@
     <string name="stillwater_parent_approved">Approved channels</string>
     <string name="stillwater_parent_blocked">Blocked channels</string>
     <string name="stillwater_parent_none">No channels yet</string>
+    <string name="stillwater_backup_title">Parent settings from a backup</string>
+    <string name="stillwater_backup_use">Use these settings (parent PIN)</string>
+    <string name="stillwater_backup_content">What\'s in the backup</string>
+    <string name="stillwater_backup_hint">They replace the parent settings of this device. Its PIN stays the same.</string>
+    <string name="stillwater_backup_later">Not now</string>
+    <string name="stillwater_backup_done">The parent settings from the backup are active</string>
+    <string name="stillwater_backup_damaged">The parent settings in the backup can\'t be read. Nothing was changed.</string>
     <string name="stillwater_parent_change_pin">Change the PIN</string>
     <string name="stillwater_parent_loading">Looking for the channel…</string>
     <string name="stillwater_parent_not_found">No channel found</string>

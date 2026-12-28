@@ -19,12 +19,17 @@ import io.github.y0dev.socialfirewall.model.PolicyDecision.Reason
 import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
 import io.github.y0dev.socialfirewall.model.Surface
 import io.reactivex.Observable
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Translates between the app and the Social Firewall. The rules are in the firewall only.<br/>
  * Created by [ContentGuard], see CONTENT_GUARD in build.gradle.
  */
 class StillwaterGuard : ContentGuard() {
+    /** Ids of the listed playlists. The ones made on this device have random ids. */
+    private val playlistIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     override fun isVisible(video: Video, group: VideoGroup): Boolean {
         if (video.isChapter) {
             return true // a part of the video that is already playing
@@ -34,8 +39,9 @@ class StillwaterGuard : ContentGuard() {
             return isSearchEnabled
         }
 
-        // The user's own playlists don't have a channel. Their content is filtered.
-        if (group.type == MediaGroup.TYPE_USER_PLAYLISTS && video.hasPlaylist() && !video.hasVideo() && !video.hasChannel()) {
+        // The playlists of the account. The channel id is the one of the playlist, e.g. "VL...". Their content is filtered.
+        if (group.type == MediaGroup.TYPE_USER_PLAYLISTS && !video.hasVideo() && Channel.normalizeId(video.channelId) == null) {
+            video.channelId?.let(playlistIds::add)
             return true
         }
 
@@ -106,6 +112,7 @@ class StillwaterGuard : ContentGuard() {
         sectionId == SECTION_NEWS -> message(context, R.string.stillwater_news_empty, R.string.stillwater_news_stations) { ParentScreen.openNews(context) }
         sectionId == SECTION_CONTINUE -> message(context, R.string.stillwater_continue_empty) { ParentScreen.open(context) }
         !YouTubeServiceManager.instance().signInService.isSigned -> null // the regular one offers to sign in
+        sectionId == MediaGroup.TYPE_USER_PLAYLISTS -> message(context, R.string.stillwater_playlists_empty) { ParentScreen.open(context) }
         sectionId == MediaGroup.TYPE_SUBSCRIPTIONS || sectionId == MediaGroup.TYPE_CHANNEL_UPLOADS ->
             if (ParentScreen.areSubscriptionsHidden())
                 message(context, R.string.stillwater_subscriptions_empty, R.string.stillwater_subscriptions_show) { ParentScreen.showSubscriptions(context) }
@@ -158,7 +165,11 @@ class StillwaterGuard : ContentGuard() {
         return true
     }
 
+    override fun getMaxHiddenPages(): Int = MAX_HIDDEN_PAGES
+
     override fun runProtected(context: Context, action: Runnable) = PinDialog.ask(context) { action.run() }
+
+    override fun onBackup(filesDir: File) = ParentBackup.addTo(filesDir)
 
     override fun canMarkAsWatched(video: Video): Boolean = FinishedVideos.canMark(video)
 
@@ -197,7 +208,8 @@ class StillwaterGuard : ContentGuard() {
     }
 
     /** YouTube opens playlists the same way as channels, so their id may be in the same field */
-    private fun isPlaylist(channelId: String?): Boolean = channelId?.startsWith("VL") == true
+    private fun isPlaylist(channelId: String?): Boolean =
+        channelId != null && (channelId.startsWith("VL") || channelId in playlistIds)
 
     private fun pageChannelId(group: VideoGroup): String? =
         group.mediaGroup?.channelId ?: group.pageChannelId ?: pinnedItem(group)?.channelId
@@ -262,5 +274,6 @@ class StillwaterGuard : ContentGuard() {
         const val SECTION_MY_CHANNELS = 28
         const val SECTION_CONTINUE = 29
         private const val MAX_SHORTS_LENGTH_SEC = 180
+        private const val MAX_HIDDEN_PAGES = 10
     }
 }

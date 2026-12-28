@@ -110,7 +110,10 @@ object ParentScreen {
             return listOf(context.getString(R.string.stillwater_policy_unavailable))
         }
 
-        val policy = firewall.getCurrentPolicy()
+        return describe(context, firewall.getCurrentPolicy())
+    }
+
+    private fun describe(context: Context, policy: SocialFirewallPolicy): List<String> {
         val approved = policy.activeChannels.size
         val blocked = policy.blockedChannels.size
         val news = policy.newsStations.size
@@ -124,10 +127,52 @@ object ParentScreen {
         }
     }
 
+    /** Call it when the app appears. Shows the parent settings of a restored backup, once. */
+    @JvmStatic
+    fun offerRestored(context: Context) {
+        if (ParentBackup.isNew(context)) {
+            showRestored(context)
+        }
+    }
+
+    private fun showRestored(context: Context) {
+        val restored = try {
+            ParentBackup.load(context)
+        } catch (e: PolicyStorageException) {
+            Log.e(TAG, "Can't read the restored parent settings: " + e.message)
+            ParentBackup.clear(context)
+            MessageHelpers.showLongMessage(context, R.string.stillwater_backup_damaged)
+            return
+        }
+
+        ParentBackup.markSeen(context)
+
+        val dialog = AppDialogPresenter.instance(context)
+        button(context, dialog, R.string.stillwater_backup_use) {
+            PinDialog.ask(context) {
+                if (change(context) { restored }) {
+                    ParentBackup.clear(context)
+                    dialog.closeDialog()
+                    MessageHelpers.showLongMessage(context, R.string.stillwater_backup_done)
+                    refresh(context)
+                }
+            }
+        }
+        dialog.appendLongTextCategory(
+            context.getString(R.string.stillwater_backup_content),
+            UiOptionItem.from((describe(context, restored) + "" + context.getString(R.string.stillwater_backup_hint)).joinToString("\n"))
+        )
+        button(context, dialog, R.string.stillwater_backup_later) { dialog.closeDialog() }
+        dialog.showDialog(context.getString(R.string.stillwater_backup_title))
+    }
+
     private fun show(context: Context) {
         val dialog = AppDialogPresenter.instance(context)
         val policy = policy()
 
+        if (ParentBackup.exists(context)) {
+            button(context, dialog, R.string.stillwater_backup_title) { showRestored(context) }
+        }
         button(context, dialog, R.string.stillwater_parent_add) { AddChannel.start(context) { showChannel(context, it) } }
         button(context, dialog, R.string.stillwater_subscriptions) { Subscriptions.show(context, ::policy) { change(context, it) } }
         button(context, dialog, R.string.stillwater_news_stations) { NewsScreen(context, ::policy) { change(context, it) }.show {} }

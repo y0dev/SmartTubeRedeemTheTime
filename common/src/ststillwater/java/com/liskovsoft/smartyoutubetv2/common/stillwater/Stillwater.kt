@@ -29,6 +29,13 @@ object Stillwater {
 
     private var components: Components? = null
     private var isFailed = false
+    private var appContext: Context? = null
+
+    /** Needed if the app isn't started yet */
+    @Synchronized
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
 
     val firewall: SocialFirewall? get() = obtain()?.firewall
     val pin: ParentPin? get() = obtain()?.pin
@@ -43,7 +50,7 @@ object Stillwater {
     private fun obtain(): Components? {
         if (components == null && !isFailed) {
             // Not a failure yet. The preferences are created at the start of the app.
-            val context = GlobalPreferences.context() ?: return null
+            val context = appContext ?: GlobalPreferences.context() ?: return null
             components = create(context)
             isFailed = components == null
         }

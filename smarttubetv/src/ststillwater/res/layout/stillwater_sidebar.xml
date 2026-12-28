@@ -9,7 +9,6 @@
         android:contentDescription="@string/app_name"
         android:src="@drawable/stillwater_lockup" />
     <TextView android:id="@+id/stillwater_item_home" android:text="@string/stillwater_tab_home" style="@style/Stillwater.SidebarItem" />
-    <TextView android:id="@+id/stillwater_item_channels" android:text="@string/stillwater_my_channels" style="@style/Stillwater.SidebarItem" />
     <TextView android:id="@+id/stillwater_item_news" android:text="@string/stillwater_news" style="@style/Stillwater.SidebarItem" />
     <TextView android:id="@+id/stillwater_item_search" android:text="@string/stillwater_tab_search" style="@style/Stillwater.SidebarItem" />
     <TextView android:id="@+id/stillwater_item_continue" android:text="@string/stillwater_row_continue" style="@style/Stillwater.SidebarItem" />

@@ -14,6 +14,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 
+import java.io.File;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -140,10 +141,26 @@ public class ContentGuard {
     }
 
     /**
+     * How many pages in a row can be skipped if nothing on them is visible
+     */
+    public int getMaxHiddenPages() {
+        return 0;
+    }
+
+    /**
      * Runs an action that could be used to avoid the restrictions (e.g. a web page)
      */
     public void runProtected(Context context, Runnable action) {
         action.run();
+    }
+
+    /**
+     * Adds the files of this variant to a backup of the app
+     *
+     * @param filesDir the copy of the files folder. Comes back to the same place on restore.
+     */
+    public void onBackup(@NonNull File filesDir) {
+        // NOP
     }
 
     /**

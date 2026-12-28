@@ -43,6 +43,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
     private Video mChannel;
     private MediaGroup mPendingGroup;
     private VideoGroup mBaseGroup;
+    private int mHiddenPages;
 
     public ChannelUploadsPresenter(Context context) {
         super(context);
@@ -198,6 +199,26 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
     }
 
     private void continueGroup(VideoGroup group) {
+        mHiddenPages = 0;
+        continueGroupInt(group);
+    }
+
+    /**
+     * @return true if the next page is loading instead of the one without visible items
+     */
+    private boolean skipHiddenPage(VideoGroup group) {
+        MediaGroup mediaGroup = group.getMediaGroup();
+
+        if (mHiddenPages >= ContentGuard.instance().getMaxHiddenPages() || mediaGroup == null || mediaGroup.getNextPageKey() == null) {
+            return false;
+        }
+
+        mHiddenPages++;
+        continueGroupInt(group);
+        return true;
+    }
+
+    private void continueGroupInt(VideoGroup group) {
         disposeActions();
 
         if (getView() == null) {
@@ -221,10 +242,17 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
         mScrollAction = getContentService().continueGroupObserve(mediaGroup)
                 .subscribe(
                         continueMediaGroup -> {
+                            int oldSize = group.getSize();
                             VideoGroup newGroup = VideoGroup.from(group, continueMediaGroup);
+                            if (newGroup.getSize() == oldSize && skipHiddenPage(newGroup)) {
+                                return;
+                            }
                             if (!continueMediaGroup.isEmpty()) {
                                 getView().update(newGroup);
                                 mBrowseProcessor.process(newGroup);
+                            }
+                            if (newGroup.isEmpty()) {
+                                ContentGuard.instance().onEmptyPage(getContext());
                             }
                         },
                         error -> {
@@ -285,6 +313,11 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
         disposeActions();
 
         if (getView() == null || group == null) {
+            return;
+        }
+
+        mHiddenPages = 0;
+        if (group.isEmpty() && skipHiddenPage(group)) {
             return;
         }
 

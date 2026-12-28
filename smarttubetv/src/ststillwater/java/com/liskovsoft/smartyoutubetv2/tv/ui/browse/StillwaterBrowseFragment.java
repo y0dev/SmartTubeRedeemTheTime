@@ -99,6 +99,8 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
             BrowsePresenter.instance(getContext()).refresh(false);
         }
         mUnfinishedId = unfinishedId;
+
+        ParentScreen.offerRestored(requireContext());
     }
 
     private boolean isUnfinishedShown() {
@@ -256,7 +258,7 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
             }
         }
 
-        for (int id : new int[] {MediaGroup.TYPE_HOME, StillwaterGuard.SECTION_MY_CHANNELS, MediaGroup.TYPE_SETTINGS}) {
+        for (int id : new int[] {MediaGroup.TYPE_HOME, MediaGroup.TYPE_SETTINGS}) {
             mNavigation.setSectionVisible(id, findSectionIndex(id) != -1);
         }
         mNavigation.setSectionVisible(StillwaterGuard.SECTION_NEWS, findSectionIndex(StillwaterGuard.SECTION_NEWS) != -1 && ParentScreen.isNewsEnabled());
@@ -288,7 +290,6 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
         switch (section.getId()) {
             case MediaGroup.TYPE_HOME:
             case MediaGroup.TYPE_SETTINGS:
-            case StillwaterGuard.SECTION_MY_CHANNELS:
             case StillwaterGuard.SECTION_NEWS:
             case StillwaterGuard.SECTION_CONTINUE:
                 return false;
@@ -302,14 +303,14 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     }
 
     /**
-     * Without the ones that are turned off by the parent
+     * Without the ones that are turned off by the parent. The approved channels are first.
      */
     private List<BrowseSection> getLibrarySections() {
         List<BrowseSection> result = new ArrayList<>();
 
         for (BrowseSection section : getSections()) {
             if (isLibrary(section) && isAllowed(section.getId())) {
-                result.add(section);
+                result.add(section.getId() == StillwaterGuard.SECTION_MY_CHANNELS ? 0 : result.size(), section);
             }
         }
 
