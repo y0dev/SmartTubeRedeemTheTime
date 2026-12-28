@@ -251,6 +251,14 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     }
 
     /**
+     * Nothing is selected before the first layout, e.g. if the app is started behind the screensaver
+     */
+    @Override
+    protected int getSelectedHeaderId() {
+        return getSelectedPosition() < 0 ? -1 : super.getSelectedHeaderId();
+    }
+
+    /**
      * The sections are added one by one
      */
     private void postUpdateNavigation() {
