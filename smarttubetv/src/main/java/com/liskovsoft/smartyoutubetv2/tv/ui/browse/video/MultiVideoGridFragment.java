@@ -221,7 +221,7 @@ public class MultiVideoGridFragment extends MultiGridFragment implements VideoSe
         // Right grid of channel's content
         VerticalGridPresenter presenter2 = new CustomVerticalGridPresenter(R.layout.lb_vertical_grid2, R.id.browse_grid2);
         presenter2.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
-        int maxColsNum = GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.card_width, mVideoGridScale);
+        int maxColsNum = GridFragmentHelper.getMaxColsNum(this, R.dimen.card_width, mVideoGridScale);
         presenter2.setNumberOfColumns(Math.max(maxColsNum, 1) - 1);
 
         setGridPresenter1(presenter1);

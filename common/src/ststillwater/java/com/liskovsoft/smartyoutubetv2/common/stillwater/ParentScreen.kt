@@ -7,6 +7,7 @@ import com.liskovsoft.smartyoutubetv2.common.R
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.BackupSettingsPresenter
 import io.github.y0dev.socialfirewall.model.Channel
 import io.github.y0dev.socialfirewall.model.SocialFirewallPolicy
@@ -31,11 +32,44 @@ object ParentScreen {
         Feature(R.string.stillwater_option_shorts, R.string.stillwater_option_shorts_hint, { it.shortsEnabled }, { p, on -> p.copy(shortsEnabled = on) }),
         Feature(R.string.stillwater_option_autoplay, R.string.stillwater_option_autoplay_hint, { it.autoplayEnabled }, { p, on -> p.copy(autoplayEnabled = on) }),
         Feature(R.string.stillwater_option_history, null, { it.watchHistoryEnabled }, { p, on -> p.copy(watchHistoryEnabled = on) }),
+        Feature(R.string.stillwater_row_continue, R.string.stillwater_option_continue_hint, { it.continueWatchingEnabled }, { p, on -> p.copy(continueWatchingEnabled = on) }),
+        Feature(R.string.stillwater_news, R.string.stillwater_option_news_hint, { it.newsEnabled }, { p, on -> p.copy(newsEnabled = on) }),
         Feature(R.string.stillwater_option_unlisted, R.string.stillwater_option_unlisted_hint, { it.unlistedChannelsAllowed }, { p, on -> p.copy(unlistedChannelsAllowed = on) })
     )
 
     @JvmStatic
     fun open(context: Context) = PinDialog.ask(context) { show(context) }
+
+    @JvmStatic
+    fun openSubscriptions(context: Context) = PinDialog.ask(context) { Subscriptions.show(context, ::policy) { change(context, it) } }
+
+    @JvmStatic
+    fun openNews(context: Context) = PinDialog.ask(context) { NewsScreen(context, ::policy) { change(context, it) }.show { refresh(context) } }
+
+    /** Tells that the search is off and lets the parent turn it on. */
+    @JvmStatic
+    fun openSearchSwitch(context: Context) {
+        val dialog = AppDialogPresenter.instance(context)
+        button(context, dialog, R.string.stillwater_search_turn_on) {
+            PinDialog.ask(context) {
+                if (change(context) { it.copy(searchEnabled = true) }) {
+                    dialog.closeDialog()
+                    SearchPresenter.instance(context).startSearch(null)
+                }
+            }
+        }
+        dialog.enableExpandable(false) // otherwise the only button is clicked right away
+        dialog.showDialog(context.getString(R.string.stillwater_blocked_search))
+    }
+
+    @JvmStatic
+    fun isNewsEnabled(): Boolean = policy().newsEnabled
+
+    @JvmStatic
+    fun isContinueWatchingEnabled(): Boolean = policy().continueWatchingEnabled
+
+    /** Apply the new policy to the current page */
+    internal fun refresh(context: Context) = BrowsePresenter.instance(context).refresh(false)
 
     /** For the top bar, e.g. "Policy active · 3 approved channels" */
     @JvmStatic
@@ -63,10 +97,12 @@ object ParentScreen {
         val policy = firewall.getCurrentPolicy()
         val approved = policy.approvedChannels.size
         val blocked = policy.blockedChannels.size
+        val news = (policy.localNews + policy.nationalNews).size
 
         return listOf(
             context.resources.getQuantityString(R.plurals.stillwater_policy_approved, approved, approved),
-            context.resources.getQuantityString(R.plurals.stillwater_policy_blocked, blocked, blocked)
+            context.resources.getQuantityString(R.plurals.stillwater_policy_blocked, blocked, blocked),
+            context.resources.getQuantityString(R.plurals.stillwater_policy_news, news, news)
         ) + features.map {
             val state = if (it.isEnabled(policy)) R.string.stillwater_policy_on else R.string.stillwater_policy_off
             context.getString(state, context.getString(it.titleResId))
@@ -78,6 +114,8 @@ object ParentScreen {
         val policy = policy()
 
         button(context, dialog, R.string.stillwater_parent_add) { AddChannel.start(context) { showChannel(context, it) } }
+        button(context, dialog, R.string.stillwater_subscriptions) { Subscriptions.show(context, ::policy) { change(context, it) } }
+        button(context, dialog, R.string.stillwater_news_stations) { NewsScreen(context, ::policy) { change(context, it) }.show {} }
         button(context, dialog, R.string.stillwater_parent_approved) { showChannels(context, R.string.stillwater_parent_approved) { it.approvedChannels } }
         button(context, dialog, R.string.stillwater_parent_blocked) { showChannels(context, R.string.stillwater_parent_blocked) { it.blockedChannels } }
 
@@ -93,10 +131,7 @@ object ParentScreen {
         button(context, dialog, R.string.stillwater_parent_change_pin) { PinDialog.create(context) {} }
         button(context, dialog, R.string.app_backup_restore) { BackupSettingsPresenter.instance(context).show() }
 
-        dialog.showDialog(context.getString(R.string.stillwater_parent_settings)) {
-            // Apply the new policy to the current page
-            BrowsePresenter.instance(context).refresh(false)
-        }
+        dialog.showDialog(context.getString(R.string.stillwater_parent_settings)) { refresh(context) }
     }
 
     private fun showChannels(context: Context, titleResId: Int, select: (SocialFirewallPolicy) -> Set<Channel>) {

@@ -22,33 +22,34 @@
 
     <include layout="@layout/lb_title_view_logo"/>
 
-    <!-- Stillwater: the tabs are gone until StillwaterTitleView.enableNavigation() is called -->
+    <!-- Stillwater: the heading is gone until StillwaterTitleView.enableNavigation() is called -->
     <LinearLayout android:id="@+id/stillwater_bar"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:gravity="center_vertical"
                   android:orientation="horizontal"
                   android:layout_gravity="center_vertical|start">
-        <ImageView
-            android:id="@+id/stillwater_brand"
+        <TextView
+            android:id="@+id/stillwater_heading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="20dp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/stillwater_text"
+            android:textSize="24sp"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/stillwater_policy_status"
             android:layout_width="wrap_content"
             android:layout_height="28dp"
             android:layout_marginEnd="12dp"
-            android:adjustViewBounds="true"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/stillwater_lockup"
+            android:background="@drawable/stillwater_pill"
+            android:gravity="center_vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:textColor="@color/stillwater_teal"
+            android:textSize="13sp"
             android:visibility="gone" />
-        <LinearLayout
-            android:id="@+id/stillwater_tabs"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:visibility="gone">
-            <TextView android:id="@+id/stillwater_tab_home" android:text="@string/stillwater_tab_home" style="@style/Stillwater.Tab" />
-            <TextView android:id="@+id/stillwater_tab_search" android:text="@string/stillwater_tab_search" style="@style/Stillwater.Tab" />
-            <TextView android:id="@+id/stillwater_tab_library" android:text="@string/stillwater_tab_library" style="@style/Stillwater.Tab" />
-            <TextView android:id="@+id/stillwater_tab_settings" android:text="@string/stillwater_tab_settings" style="@style/Stillwater.Tab" />
-        </LinearLayout>
         <androidx.leanback.widget.SearchOrbView
             android:id="@+id/title_orb"
             android:layout_height="wrap_content"
@@ -112,42 +113,12 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Stillwater: second row. Placed below the bar by StillwaterTitleView -->
-    <LinearLayout
-        android:id="@+id/stillwater_welcome"
-        android:layout_width="wrap_content"
-        android:layout_height="@dimen/stillwater_chip_height"
-        android:layout_marginTop="60dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:visibility="gone">
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:text="@string/stillwater_welcome"
-            android:textColor="@color/stillwater_text"
-            android:textSize="20sp" />
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:text="@string/stillwater_tagline"
-            android:textColor="@color/stillwater_text_muted"
-            android:textSize="14sp" />
-        <TextView
-            android:id="@+id/stillwater_policy_status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:textColor="@color/stillwater_teal"
-            android:textSize="14sp" />
-    </LinearLayout>
+    <!-- Stillwater: second row, the sections of the library -->
     <HorizontalScrollView
         android:id="@+id/stillwater_chips_scroll"
         android:layout_width="match_parent"
         android:layout_height="@dimen/stillwater_chip_height"
-        android:layout_marginTop="60dp"
+        android:layout_marginTop="56dp"
         android:focusable="false"
         android:scrollbars="none"
         android:visibility="gone">

@@ -8,12 +8,15 @@ import android.util.DisplayMetrics;
 import android.util.Pair;
 import android.view.WindowManager;
 
+import androidx.fragment.app.Fragment;
+
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -41,6 +44,23 @@ public class GridFragmentHelper {
      */
     public static int getMaxColsNum(Context context, int cardWidthResId, float cardScale) {
         return (int) getMaxColsNumFloat(context, cardWidthResId, cardScale);
+    }
+
+    /**
+     * Same as above, but takes into account the sidebar of the main screen
+     */
+    public static int getMaxColsNum(Fragment fragment, int cardWidthResId, float cardScale) {
+        Context context = fragment.getContext();
+        Resources res = context.getResources();
+        float maxColsNum = getMaxColsNumFloat(context, cardWidthResId, cardScale);
+        int sidebarPx = res.getDimensionPixelSize(R.dimen.browse_sidebar_inset);
+
+        if (sidebarPx > 0 && fragment.getParentFragment() instanceof BrowseFragment) {
+            float columnPx = res.getDimensionPixelSize(cardWidthResId) * cardScale + res.getDimensionPixelSize(R.dimen.grid_item_horizontal_spacing);
+            return Math.max((int) (maxColsNum - sidebarPx / columnPx), 1);
+        }
+
+        return (int) maxColsNum;
     }
 
     private static float getMaxColsNumFloat(Context context, int cardWidthResId, float cardScale) {

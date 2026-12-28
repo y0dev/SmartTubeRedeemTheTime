@@ -8,6 +8,7 @@ import android.os.Build.VERSION;
 import android.util.Pair;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -145,6 +146,10 @@ public class VideoCardPresenter extends LongClickPresenter {
         }
 
         cardView.setMainImageDimensions(mWidth, mHeight);
+
+        if (context.getResources().getBoolean(R.bool.card_channel_fit_center)) {
+            cardView.setMainImageScaleType(video.isChannel() ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+        }
 
         if (context instanceof Activity && ((Activity) context).isDestroyed()) {
             // Glide.with(context): IllegalArgumentException: You cannot start a load for a destroyed activity

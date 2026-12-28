@@ -231,6 +231,15 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mGridMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, getContentService().getSubscribedChannelsByNewContentObserve());
         mGridMapping.put(MediaGroup.TYPE_NOTIFICATIONS, getNotificationsService().getNotificationItemsObserve());
         mGridMapping.put(MediaGroup.TYPE_MY_VIDEOS, getContentService().getMyVideosObserve());
+
+        for (Map.Entry<BrowseSection, Observable<List<MediaGroup>>> entry : ContentGuard.instance().getExtraSections(getContext()).entrySet()) {
+            BrowseSection section = entry.getKey();
+            if (section.getType() == BrowseSection.TYPE_ROW) {
+                mRowMapping.put(section.getId(), entry.getValue());
+            } else {
+                mGridMapping.put(section.getId(), entry.getValue().map(groups -> groups.get(0)));
+            }
+        }
     }
 
     private void initPinnedSections() {
@@ -252,6 +261,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 }
             }
         }
+
+        mSections.addAll(ContentGuard.instance().getExtraSections(getContext()).keySet());
     }
 
     private void initPinnedCallbacks() {
@@ -308,7 +319,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         int bootSectionId = getSidebarService().getBootSectionId();
 
         // Empty Home on first run fix. Switch to something non-empty.
-        if (!getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
+        if (ContentGuard.instance().getHomeObserve() == null && !getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
             bootSectionId = MediaGroup.TYPE_MUSIC;
         }
 
@@ -795,7 +806,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         VideoGroup baseGroup = VideoGroup.from(section, column);
         baseGroup.setAction(VideoGroup.ACTION_REPLACE);
         if (page != null) {
-            baseGroup.setPage(page.channelId);
+            baseGroup.setPage(ContentGuard.instance().getPageChannelId(page));
         }
         getView().updateSection(baseGroup);
 
@@ -1206,8 +1217,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         getView().showProgressBar(false);
 
         if (getView().isEmpty() || error != null) {
-            ErrorFragmentData errorFragmentData;
-            if (error != null && !Helpers.containsAny(error.getMessage(), RxHelper.NULL_RESULT)) {
+            ErrorFragmentData errorFragmentData = null;
+            if (error == null && mCurrentSection != null) {
+                errorFragmentData = ContentGuard.instance().getEmptySectionMessage(getContext(), mCurrentSection.getId());
+            }
+            if (errorFragmentData != null) {
+                Log.d(TAG, "handleLoadError: nothing visible in the section");
+            } else if (error != null && !Helpers.containsAny(error.getMessage(), RxHelper.NULL_RESULT)) {
                 errorFragmentData = new CategoryEmptyError(getContext(), error);
             } else if (getSignInService().isSigned()) {
                 errorFragmentData = new CategoryEmptyError(getContext(), null);

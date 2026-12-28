@@ -274,7 +274,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
         }
 
         mBaseGroup = mBaseGroup != null ? VideoGroup.from(mBaseGroup, mediaGroup) :
-                VideoGroup.fromPage(mediaGroup, mChannel != null && !mChannel.hasPlaylist() ? mChannel.channelId : null);
+                VideoGroup.fromPage(mediaGroup, mChannel != null && !mChannel.hasPlaylist() ? ContentGuard.instance().getPageChannelId(mChannel) : null);
         if (mChannel != null && TextUtils.isEmpty(mBaseGroup.getTitle())) {
             mBaseGroup.setTitle(mChannel.getTitle());
         }

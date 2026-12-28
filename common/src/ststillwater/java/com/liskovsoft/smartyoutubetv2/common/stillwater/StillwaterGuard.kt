@@ -6,10 +6,12 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo
 import com.liskovsoft.sharedutils.helpers.MessageHelpers
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences
 import com.liskovsoft.smartyoutubetv2.common.R
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
 import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard
+import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
 import io.github.y0dev.socialfirewall.model.Channel
 import io.github.y0dev.socialfirewall.model.ContentMetadata
 import io.github.y0dev.socialfirewall.model.PolicyDecision
@@ -85,6 +87,30 @@ class StillwaterGuard : ContentGuard() {
 
     override fun getHomeObserve(): Observable<List<MediaGroup>> = StillwaterHome.observe()
 
+    override fun getExtraSections(context: Context): Map<BrowseSection, Observable<List<MediaGroup>>> = linkedMapOf(
+        BrowseSection(SECTION_MY_CHANNELS, context.getString(R.string.stillwater_my_channels), BrowseSection.TYPE_GRID, R.drawable.icon_channels)
+            to StillwaterHome.observeChannels(),
+        BrowseSection(SECTION_NEWS, context.getString(R.string.stillwater_news), BrowseSection.TYPE_ROW, R.drawable.icon_news)
+            to StillwaterNews.observe(),
+        BrowseSection(SECTION_CONTINUE, context.getString(R.string.stillwater_row_continue), BrowseSection.TYPE_GRID, R.drawable.icon_history)
+            to StillwaterHome.observeUnfinished()
+    )
+
+    /** The videos of an approved subscription don't mention the channel, and the page has a name but no id */
+    override fun getPageChannelId(page: Video): String? = page.channelId
+        ?: page.title.takeIf { page.hasReloadPageKey() && !page.hasPlaylist() }?.let { name ->
+            Stillwater.firewall?.getCurrentPolicy()?.approvedChannels?.firstOrNull { Channel.isSameName(it.name, name) }?.id
+        }
+
+    override fun getEmptySectionMessage(context: Context, sectionId: Int): ErrorFragmentData? = when {
+        sectionId == SECTION_NEWS -> message(context, R.string.stillwater_news_empty, R.string.stillwater_news_stations) { ParentScreen.openNews(context) }
+        sectionId == SECTION_CONTINUE -> message(context, R.string.stillwater_continue_empty) { ParentScreen.open(context) }
+        !YouTubeServiceManager.instance().signInService.isSigned -> null // the regular one offers to sign in
+        sectionId == MediaGroup.TYPE_SUBSCRIPTIONS || sectionId == MediaGroup.TYPE_CHANNEL_UPLOADS ->
+            message(context, R.string.stillwater_subscriptions_empty, R.string.stillwater_subscriptions_open) { ParentScreen.openSubscriptions(context) }
+        else -> message(context, R.string.stillwater_page_empty) { ParentScreen.open(context) }
+    }
+
     override fun getSectionMessage(context: Context, sectionId: Int): ErrorFragmentData? {
         val policy = Stillwater.firewall?.getCurrentPolicy()
 
@@ -93,18 +119,35 @@ class StillwaterGuard : ContentGuard() {
             policy == null || !isPolicyAvailable() -> R.string.stillwater_blocked_unavailable
             sectionId == MediaGroup.TYPE_HOME ->
                 if (policy.approvedChannels.isEmpty()) R.string.stillwater_home_empty else return null
+            sectionId == SECTION_MY_CHANNELS ->
+                if (policy.approvedChannels.isEmpty()) R.string.stillwater_home_empty else return null
+            sectionId == SECTION_NEWS -> when {
+                !policy.newsEnabled -> R.string.stillwater_news_off
+                policy.activeNews.isEmpty() ->
+                    return message(context, R.string.stillwater_news_setup, R.string.stillwater_news_choose) { ParentScreen.openNews(context) }
+                else -> return null
+            }
+            sectionId == SECTION_CONTINUE -> when {
+                !policy.continueWatchingEnabled -> R.string.stillwater_continue_off
+                !StillwaterHome.hasUnfinished() -> R.string.stillwater_continue_empty
+                else -> return null
+            }
             sectionId == MediaGroup.TYPE_HISTORY && !policy.watchHistoryEnabled -> messageOf(Reason.HISTORY_DISABLED)
             isRecommendations(sectionId) && !policy.recommendationsEnabled -> messageOf(Reason.RECOMMENDATIONS_DISABLED)
             else -> return null
         }
 
-        return object : ErrorFragmentData {
-            override fun onAction() = ParentScreen.open(context)
+        return message(context, message) { ParentScreen.open(context) }
+    }
 
-            override fun getMessage(): String = context.getString(message)
+    private fun message(
+        context: Context, messageResId: Int, actionResId: Int = R.string.stillwater_parent_settings, action: () -> Unit
+    ) = object : ErrorFragmentData {
+        override fun onAction() = action()
 
-            override fun getActionText(): String = context.getString(R.string.stillwater_parent_settings)
-        }
+        override fun getMessage(): String = context.getString(messageResId)
+
+        override fun getActionText(): String = context.getString(actionResId)
     }
 
     override fun onEmptyPage(context: Context): Boolean {
@@ -125,7 +168,12 @@ class StillwaterGuard : ContentGuard() {
     private fun describe(video: Video, group: VideoGroup): ContentMetadata {
         val pageId = Channel.normalizeId(pageChannelId(group))
         // On the page of a channel the subtitle contains the views and the date instead of the name
-        val name = if (pageId != null && video.author == null) null else video.getAuthor()
+        val name = when {
+            // A subscribed channel, see Subscriptions
+            group.type == MediaGroup.TYPE_CHANNEL_UPLOADS && !video.hasVideo() && !video.hasPlaylist() && pageId == null -> video.title
+            pageId != null && video.author == null -> null
+            else -> video.getAuthor()
+        }
 
         return ContentMetadata(
             videoId = video.videoId,
@@ -198,7 +246,11 @@ class StillwaterGuard : ContentGuard() {
         else -> R.string.stillwater_blocked_not_approved
     }
 
-    private companion object {
-        const val MAX_SHORTS_LENGTH_SEC = 180
+    companion object {
+        /** Not used by [MediaGroup], and below the ids of the pinned items */
+        const val SECTION_NEWS = 27
+        const val SECTION_MY_CHANNELS = 28
+        const val SECTION_CONTINUE = 29
+        private const val MAX_SHORTS_LENGTH_SEC = 180
     }
 }

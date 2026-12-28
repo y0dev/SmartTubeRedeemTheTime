@@ -3,6 +3,11 @@
     <string name="msg_cant_load_content">There\'s nothing to show here yet.\nSign in to see your subscriptions, or check this TV\'s date, time and network.</string>
 
     <!-- Home -->
+    <string name="stillwater_row_continue">Continue watching</string>
+    <string name="stillwater_my_channels">My channels</string>
+    <string name="stillwater_minutes_left">%d min left</string>
+    <string name="stillwater_continue_empty">Nothing to continue.\nVideos that you haven\'t finished appear here.</string>
+    <string name="stillwater_continue_off">Continue watching is turned off</string>
     <string name="stillwater_row_recent">Recently uploaded</string>
     <string name="stillwater_row_channels">Approved channels</string>
     <string name="stillwater_home_empty">No channels are approved yet.\nA parent can add them in the parent settings.</string>
@@ -57,6 +62,50 @@
     <string name="stillwater_option_unlisted_hint">Turns off the approved list. Only blocked channels stay blocked.</string>
     <string name="stillwater_option_shorts_hint">YouTube doesn\'t mark every Short, so some can\'t be recognized.</string>
     <string name="stillwater_option_autoplay_hint">Starts the next video on its own</string>
+
+    <string name="stillwater_option_continue_hint">Lists unfinished videos of approved channels and news stations. Kept on this TV.</string>
+    <string name="stillwater_search_turn_on">Turn on search (parent PIN)</string>
+
+    <!-- News -->
+    <string name="stillwater_news">News</string>
+    <string name="stillwater_news_stations">News stations</string>
+    <string name="stillwater_news_choose">Choose stations</string>
+    <string name="stillwater_news_setup">No news stations yet.\nA parent can pick local and national ones. They don\'t need to be approved channels.</string>
+    <string name="stillwater_news_empty">Your stations have no videos from this week</string>
+    <string name="stillwater_news_off">News is turned off</string>
+    <string name="stillwater_news_none">No stations yet</string>
+    <string name="stillwater_news_local">Local stations</string>
+    <string name="stillwater_news_national">National stations</string>
+    <string name="stillwater_news_add_local">Add a local station</string>
+    <string name="stillwater_news_add_local_hint">City or station name</string>
+    <string name="stillwater_news_add_national">Add another national station</string>
+    <string name="stillwater_news_add_national_hint">Station name or YouTube link</string>
+    <string name="stillwater_news_local_today">Local news today</string>
+    <string name="stillwater_news_local_week">Local news this week</string>
+    <string name="stillwater_news_local_latest">Latest local news</string>
+    <string name="stillwater_news_national_today">National news today</string>
+    <string name="stillwater_news_national_week">National news this week</string>
+    <string name="stillwater_news_national_latest">Latest national news</string>
+    <string name="stillwater_option_news_hint">The chosen news stations can be watched without being approved</string>
+    <plurals name="stillwater_policy_news">
+        <item quantity="one">%d news station</item>
+        <item quantity="other">%d news stations</item>
+    </plurals>
+
+    <!-- Subscriptions of the account -->
+    <string name="stillwater_subscriptions">Approve my subscriptions</string>
+    <string name="stillwater_subscriptions_choose">Choose channels</string>
+    <plurals name="stillwater_subscriptions_all">
+        <item quantity="one">Approve %d subscription</item>
+        <item quantity="other">Approve all %d subscriptions</item>
+    </plurals>
+    <string name="stillwater_subscriptions_open">Approve subscriptions</string>
+    <string name="stillwater_subscriptions_empty">Your subscriptions show up here once a parent approves them.</string>
+    <string name="stillwater_subscriptions_sign_in">Sign in to YouTube first: Settings, Accounts</string>
+    <string name="stillwater_subscriptions_loading">Loading the subscriptions…</string>
+    <string name="stillwater_subscriptions_working">Approving the subscriptions. This can take a few minutes. Keep the app open.</string>
+    <string name="stillwater_subscriptions_done">Approved %1$d of %2$d subscriptions</string>
+    <string name="stillwater_subscriptions_unknown">Can\'t identify the channel, so it isn\'t approved: %s</string>
 
     <!-- Parent settings -->
     <string name="stillwater_parent_settings">Parent settings</string>

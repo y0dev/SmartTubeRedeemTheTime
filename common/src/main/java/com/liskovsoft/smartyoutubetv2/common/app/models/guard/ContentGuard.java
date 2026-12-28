@@ -9,11 +9,14 @@ import androidx.annotation.Nullable;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
 import com.liskovsoft.smartyoutubetv2.common.BuildConfig;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import io.reactivex.Observable;
 
@@ -92,6 +95,31 @@ public class ContentGuard {
     @Nullable
     public Observable<List<MediaGroup>> getHomeObserve() {
         return null;
+    }
+
+    /**
+     * Sections that only this variant has. Added after the regular ones. A grid shows the first group only.<br/>
+     * The ids shouldn't clash with {@link MediaGroup}.
+     */
+    @NonNull
+    public Map<BrowseSection, Observable<List<MediaGroup>>> getExtraSections(Context context) {
+        return Collections.emptyMap();
+    }
+
+    /**
+     * @return the message for a loaded section without visible items or null to use the regular one
+     */
+    @Nullable
+    public ErrorFragmentData getEmptySectionMessage(Context context, int sectionId) {
+        return null;
+    }
+
+    /**
+     * Owner of the page that the user has opened
+     */
+    @Nullable
+    public String getPageChannelId(@NonNull Video page) {
+        return page.channelId;
     }
 
     /**

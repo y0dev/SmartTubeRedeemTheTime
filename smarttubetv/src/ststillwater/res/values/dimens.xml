@@ -3,8 +3,15 @@
     <dimen name="stillwater_focus_stroke">3dp</dimen>
     <!-- Size of the round buttons, the tallest item of the bar -->
     <dimen name="stillwater_bar_height">52dp</dimen>
+    <dimen name="stillwater_sidebar_width">188dp</dimen>
+    <dimen name="stillwater_sidebar_padding">10dp</dimen>
+    <!-- The content begins under the sidebar, so that the cards scroll to its edge. Less than the width by the padding of the rows. -->
+    <dimen name="browse_sidebar_inset">160dp</dimen>
+    <!-- Three in a row -->
+    <dimen name="settings_card_width">204dp</dimen>
+    <dimen name="settings_card_height">110dp</dimen>
     <dimen name="stillwater_tab_height">40dp</dimen>
     <dimen name="stillwater_chip_height">32dp</dimen>
-    <!-- Below the welcome line -->
-    <dimen name="lb_browse_rows_margin_top">152dp</dimen>
+    <!-- Below the second row of the title -->
+    <dimen name="lb_browse_rows_margin_top">132dp</dimen>
 </resources>

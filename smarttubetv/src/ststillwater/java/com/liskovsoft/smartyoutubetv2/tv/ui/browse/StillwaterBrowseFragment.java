@@ -3,6 +3,8 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewGroup.MarginLayoutParams;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,9 +16,14 @@ import androidx.leanback.widget.PageRow;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
+import com.liskovsoft.smartyoutubetv2.common.stillwater.ParentScreen;
+import com.liskovsoft.smartyoutubetv2.common.stillwater.StillwaterGuard;
+import com.liskovsoft.smartyoutubetv2.common.stillwater.StillwaterHome;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse.StillwaterSidebar;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse.StillwaterTitleView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse.StillwaterTitleView.NavigationListener;
 
@@ -24,10 +31,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Replaces the sidebar with the top navigation. The sections are still managed by {@link BrowsePresenter}.
+ * Replaces the headers of Leanback with {@link StillwaterSidebar}. The sections are still managed by {@link BrowsePresenter}.
  */
-public class StillwaterBrowseFragment extends BrowseFragment implements NavigationListener {
-    private StillwaterTitleView mNavigation;
+public class StillwaterBrowseFragment extends BrowseFragment implements NavigationListener, StillwaterSidebar.Listener {
+    private StillwaterTitleView mTitle;
+    private StillwaterSidebar mNavigation;
+    private String mUnfinishedId;
     private int mLastLibrarySectionId = -1;
     private final Runnable mUpdateNavigation = this::updateNavigation;
 
@@ -45,18 +54,24 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
         super.onViewCreated(view, savedInstanceState);
 
         if (getTitleView() instanceof StillwaterTitleView) {
-            mNavigation = (StillwaterTitleView) getTitleView();
-            mNavigation.enableNavigation(this);
+            mTitle = (StillwaterTitleView) getTitleView();
+            mTitle.enableNavigation(this);
         }
 
         view.findViewById(R.id.browse_headers_dock).setVisibility(View.GONE);
 
         BrowseFrameLayout frame = view.findViewById(R.id.browse_frame);
+        ((MarginLayoutParams) frame.getLayoutParams()).setMarginStart(getResources().getDimensionPixelSize(R.dimen.browse_sidebar_inset));
+
+        mNavigation = new StillwaterSidebar(view.getContext(), this);
+        ((ViewGroup) view).addView(mNavigation, new ViewGroup.LayoutParams(
+                getResources().getDimensionPixelSize(R.dimen.stillwater_sidebar_width), ViewGroup.LayoutParams.MATCH_PARENT));
+
         OnFocusSearchListener original = frame.getOnFocusSearchListener();
         frame.setOnFocusSearchListener((focused, direction) -> {
             boolean isRtl = focused.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             if (direction == (isRtl ? View.FOCUS_RIGHT : View.FOCUS_LEFT)) {
-                return focused; // there is no sidebar to open
+                return mNavigation != null ? mNavigation.getSelectedItem() : focused;
             }
             return original != null ? original.onFocusSearch(focused, direction) : null;
         });
@@ -77,6 +92,18 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     public void onResume() {
         super.onResume();
         postUpdateNavigation(); // the policy could be changed
+
+        String unfinishedId = String.valueOf(StillwaterHome.getUnfinishedId());
+        // Something has been watched
+        if (mUnfinishedId != null && !mUnfinishedId.equals(unfinishedId) && isUnfinishedShown()) {
+            BrowsePresenter.instance(getContext()).refresh(false);
+        }
+        mUnfinishedId = unfinishedId;
+    }
+
+    private boolean isUnfinishedShown() {
+        int id = getSelectedHeaderId();
+        return id == MediaGroup.TYPE_HOME || id == StillwaterGuard.SECTION_CONTINUE;
     }
 
     @Override
@@ -84,13 +111,14 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
         if (mNavigation != null) {
             mNavigation.removeCallbacks(mUpdateNavigation);
             mNavigation = null;
+            mTitle = null;
         }
 
         super.onDestroyView();
     }
 
     /**
-     * Back moves from the content to the top bar. The next one is handled by the activity (exit).
+     * Back moves from the content to the sidebar. The next one is handled by the activity (exit).
      */
     private boolean focusOnNavigation(KeyEvent event) {
         if (mNavigation == null || mNavigation.hasFocus()) {
@@ -98,8 +126,6 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
         }
 
         if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-            selectSectionItem(0); // the bar belongs to the top of the list
-            showTitle(true);
             mNavigation.requestFocusFromTouch(); // the app may start in the touch mode where the plain request is ignored
         }
 
@@ -136,7 +162,7 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
 
     @Override
     public void updateBadge() {
-        setBadgeDrawable(null); // the top bar contains the logo
+        setBadgeDrawable(null); // the sidebar contains the logo
     }
 
     @Override
@@ -171,8 +197,31 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     @Override
     public void onSearchClicked() {
         if (getContext() != null) {
-            SearchPresenter.instance(getContext()).startSearch(null);
+            if (ContentGuard.instance().isSearchEnabled()) {
+                SearchPresenter.instance(getContext()).startSearch(null);
+            } else {
+                ParentScreen.openSearchSwitch(getContext());
+            }
         }
+    }
+
+    @Override
+    public void onParentClicked() {
+        if (getContext() != null) {
+            ParentScreen.open(getContext());
+        }
+    }
+
+    @Override
+    public View findContent() {
+        View root = getView();
+        View content = root != null ? root.findViewById(R.id.browse_container_dock) : null;
+
+        if (content != null && content.hasFocusable()) {
+            return content;
+        }
+
+        return mTitle != null && mTitle.hasFocusable() ? mTitle : null;
     }
 
     /**
@@ -200,14 +249,55 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
             }
         }
 
-        mNavigation.setSections(library, findSectionIndex(MediaGroup.TYPE_HOME) != -1, selectedId);
+        for (int id : new int[] {MediaGroup.TYPE_HOME, StillwaterGuard.SECTION_MY_CHANNELS, MediaGroup.TYPE_SETTINGS}) {
+            mNavigation.setSectionVisible(id, findSectionIndex(id) != -1);
+        }
+        mNavigation.setSectionVisible(StillwaterGuard.SECTION_NEWS, findSectionIndex(StillwaterGuard.SECTION_NEWS) != -1 && ParentScreen.isNewsEnabled());
+        mNavigation.setSectionVisible(StillwaterGuard.SECTION_CONTINUE,
+                findSectionIndex(StillwaterGuard.SECTION_CONTINUE) != -1 && ParentScreen.isContinueWatchingEnabled());
+        mNavigation.setLibraryVisible(!library.isEmpty());
+        mNavigation.setSelectedSection(selectedId);
+
+        if (mTitle != null) {
+            mTitle.setSections(getHeading(selectedId), library, selectedId);
+        }
     }
 
+    private String getHeading(int sectionId) {
+        for (BrowseSection section : getSections()) {
+            if (section.getId() == sectionId && !isLibrary(section)) {
+                return section.getTitle();
+            }
+        }
+
+        return getString(R.string.stillwater_tab_library);
+    }
+
+    private static boolean isLibrary(BrowseSection section) {
+        switch (section.getId()) {
+            case MediaGroup.TYPE_HOME:
+            case MediaGroup.TYPE_SETTINGS:
+            case StillwaterGuard.SECTION_MY_CHANNELS:
+            case StillwaterGuard.SECTION_NEWS:
+            case StillwaterGuard.SECTION_CONTINUE:
+                return false;
+            default:
+                return true;
+        }
+    }
+
+    private boolean isAllowed(int sectionId) {
+        return ContentGuard.instance().getSectionMessage(getContext(), sectionId) == null;
+    }
+
+    /**
+     * Without the ones that are turned off by the parent
+     */
     private List<BrowseSection> getLibrarySections() {
         List<BrowseSection> result = new ArrayList<>();
 
         for (BrowseSection section : getSections()) {
-            if (section.getId() != MediaGroup.TYPE_HOME && section.getId() != MediaGroup.TYPE_SETTINGS) {
+            if (isLibrary(section) && isAllowed(section.getId())) {
                 result.add(section);
             }
         }

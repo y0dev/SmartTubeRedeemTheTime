@@ -64,6 +64,17 @@
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
     </style>
+    <style name="Stillwater.SidebarItem" parent="Stillwater.Tab">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_marginEnd">0dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:background">@drawable/stillwater_sidebar_item</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:ellipsize">end</item>
+    </style>
     <style name="Stillwater.Chip" parent="Stillwater.Tab">
         <item name="android:layout_height">@dimen/stillwater_chip_height</item>
         <item name="android:paddingStart">14dp</item>

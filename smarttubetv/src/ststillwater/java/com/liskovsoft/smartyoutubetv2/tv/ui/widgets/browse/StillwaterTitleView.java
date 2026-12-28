@@ -1,9 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.FocusFinder;
@@ -13,12 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
-
-import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
-import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.stillwater.ParentScreen;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
@@ -26,19 +19,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Title view with the top navigation: Home, Search, Library, Settings.<br/>
- * The second row contains the sections of the library.<br/>
+ * Title view of the main screen: the name of the section and the policy. The second row contains the sections of the library.<br/>
  * Without {@link #enableNavigation} works like the original title view (channel screens etc).
  */
 public class StillwaterTitleView extends NavigateTitleView {
-    private static final int TAB_ICON_SIZE_DP = 20;
     private NavigationListener mListener;
     private View mBar;
-    private View mTabHome;
-    private View mTabSearch;
-    private View mTabLibrary;
-    private View mTabSettings;
-    private View mWelcome;
+    private TextView mHeading;
     private View mChipsScroll;
     private ViewGroup mChips;
     private List<BrowseSection> mLibrary = new ArrayList<>();
@@ -47,8 +34,6 @@ public class StillwaterTitleView extends NavigateTitleView {
     public interface NavigationListener {
         void onSectionClicked(int sectionId);
         void onSectionLongClicked(int sectionId);
-        void onLibraryClicked();
-        void onSearchClicked();
     }
 
     public StillwaterTitleView(Context context) {
@@ -67,7 +52,7 @@ public class StillwaterTitleView extends NavigateTitleView {
         mListener = listener;
 
         mBar = findViewById(R.id.stillwater_bar);
-        mWelcome = findViewById(R.id.stillwater_welcome);
+        mHeading = findViewById(R.id.stillwater_heading);
         mChipsScroll = findViewById(R.id.stillwater_chips_scroll);
         mChips = findViewById(R.id.stillwater_chips);
 
@@ -76,18 +61,8 @@ public class StillwaterTitleView extends NavigateTitleView {
 
         alignClock();
 
-        findViewById(R.id.stillwater_brand).setVisibility(View.VISIBLE);
-        findViewById(R.id.stillwater_tabs).setVisibility(View.VISIBLE);
-
-        mTabHome = initTab(R.id.stillwater_tab_home, R.drawable.icon_home, v -> mListener.onSectionClicked(MediaGroup.TYPE_HOME));
-        mTabSearch = initTab(R.id.stillwater_tab_search, R.drawable.action_search, v -> mListener.onSearchClicked());
-        mTabLibrary = initTab(R.id.stillwater_tab_library, R.drawable.icon_playlist, v -> mListener.onLibraryClicked());
-        mTabSettings = initTab(R.id.stillwater_tab_settings, R.drawable.icon_settings, v -> mListener.onSectionClicked(MediaGroup.TYPE_SETTINGS));
-
-        mTabHome.setOnLongClickListener(v -> {
-            mListener.onSectionLongClicked(MediaGroup.TYPE_HOME);
-            return true;
-        });
+        mHeading.setVisibility(View.VISIBLE);
+        findViewById(R.id.stillwater_policy_status).setVisibility(View.VISIBLE);
 
         updateNavigation();
     }
@@ -105,9 +80,9 @@ public class StillwaterTitleView extends NavigateTitleView {
     }
 
     /**
-     * @param library all sections except home and settings
+     * @param library sections of the second row
      */
-    public void setSections(List<BrowseSection> library, boolean isHomeEnabled, int selectedSectionId) {
+    public void setSections(String heading, List<BrowseSection> library, int selectedSectionId) {
         if (mListener == null) {
             return;
         }
@@ -124,13 +99,12 @@ public class StillwaterTitleView extends NavigateTitleView {
         }
 
         mSelectedSectionId = selectedSectionId;
-        mTabHome.setVisibility(isHomeEnabled ? View.VISIBLE : View.GONE);
-        mTabLibrary.setVisibility(library.isEmpty() ? View.GONE : View.VISIBLE);
+        mHeading.setText(heading);
 
         updateNavigation();
 
-        if (chipHadFocus && !mChips.hasFocus() && isLibrarySelected()) {
-            getSelectedView().requestFocus();
+        if (chipHadFocus && !mChips.hasFocus() && getSelectedChip() != null) {
+            getSelectedChip().requestFocus();
         }
     }
 
@@ -162,43 +136,17 @@ public class StillwaterTitleView extends NavigateTitleView {
         return chip;
     }
 
-    private View initTab(int viewId, int iconResId, OnClickListener listener) {
-        TextView tab = findViewById(viewId);
-        tab.setOnClickListener(listener);
-
-        Drawable source = ContextCompat.getDrawable(getContext(), iconResId);
-        if (source != null) {
-            Drawable icon = DrawableCompat.wrap(source.mutate());
-            ColorStateList colors = ContextCompat.getColorStateList(getContext(), R.color.stillwater_tab_text);
-            DrawableCompat.setTintList(icon, colors);
-            int size = Math.round(TAB_ICON_SIZE_DP * getResources().getDisplayMetrics().density);
-            icon.setBounds(0, 0, size, size);
-            tab.setCompoundDrawablesRelative(icon, null, null, null);
-        }
-
-        return tab;
-    }
-
     private void updateNavigation() {
-        boolean isHome = mSelectedSectionId == MediaGroup.TYPE_HOME;
-        boolean isLibrary = isLibrarySelected();
-
-        mTabHome.setSelected(isHome);
-        mTabSettings.setSelected(mSelectedSectionId == MediaGroup.TYPE_SETTINGS);
-        mTabLibrary.setSelected(isLibrary);
-
-        mTabSearch.setVisibility(ContentGuard.instance().isSearchEnabled() ? View.VISIBLE : View.GONE);
         ((TextView) findViewById(R.id.stillwater_policy_status)).setText(ParentScreen.getStatus(getContext()));
 
-        mWelcome.setVisibility(isHome ? View.VISIBLE : View.GONE);
-        mChipsScroll.setVisibility(isLibrary ? View.VISIBLE : View.GONE);
+        mChipsScroll.setVisibility(isLibrarySelected() ? View.VISIBLE : View.GONE);
 
         for (int i = 0; i < mChips.getChildCount(); i++) {
             View chip = mChips.getChildAt(i);
             chip.setSelected((int) chip.getTag() == mSelectedSectionId);
         }
 
-        // Replaced by the search tab
+        // Replaced by the sidebar
         getSearchAffordanceView().setVisibility(View.GONE);
     }
 
@@ -212,32 +160,18 @@ public class StillwaterTitleView extends NavigateTitleView {
         return false;
     }
 
-    private View getSelectedTab() {
-        View[] tabs = {mTabHome, mTabLibrary, mTabSettings};
+    private View getSelectedChip() {
+        if (mChipsScroll.getVisibility() != View.VISIBLE) {
+            return null;
+        }
 
-        for (View tab : tabs) {
-            if (tab.isSelected() && tab.getVisibility() == View.VISIBLE) {
-                return tab;
+        for (int i = 0; i < mChips.getChildCount(); i++) {
+            if (mChips.getChildAt(i).isSelected()) {
+                return mChips.getChildAt(i);
             }
         }
 
-        // Nothing is selected until the sections are loaded
-        return mTabSearch.getVisibility() == View.VISIBLE ? mTabSearch : mTabSettings;
-    }
-
-    /**
-     * The view closest to the content
-     */
-    private View getSelectedView() {
-        if (mChipsScroll.getVisibility() == View.VISIBLE) {
-            for (int i = 0; i < mChips.getChildCount(); i++) {
-                if (mChips.getChildAt(i).isSelected()) {
-                    return mChips.getChildAt(i);
-                }
-            }
-        }
-
-        return getSelectedTab();
+        return null;
     }
 
     @Override
@@ -247,19 +181,26 @@ public class StillwaterTitleView extends NavigateTitleView {
         }
 
         boolean isChip = mChips.hasFocus();
+        View next;
 
         switch (direction) {
             case View.FOCUS_LEFT:
             case View.FOCUS_RIGHT:
-                // Stay inside the row
-                ViewGroup row = isChip ? mChips : (ViewGroup) mBar;
-                View next = FocusFinder.getInstance().findNextFocus(row, focused, direction);
-                return next != null ? next : focused;
+                next = FocusFinder.getInstance().findNextFocus(isChip ? mChips : (ViewGroup) mBar, focused, direction);
+
+                if (next != null) {
+                    return next;
+                }
+
+                boolean isRtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                // To the sidebar, see StillwaterBrowseFragment
+                return (direction == View.FOCUS_LEFT) != isRtl && getParent() != null ? getParent().focusSearch(focused, direction) : focused;
             case View.FOCUS_UP:
-                return isChip ? getSelectedTab() : focused;
+                next = isChip ? FocusFinder.getInstance().findNextFocus((ViewGroup) mBar, null, View.FOCUS_DOWN) : null;
+                return next != null ? next : focused;
             case View.FOCUS_DOWN:
-                if (!isChip && mChipsScroll.getVisibility() == View.VISIBLE) {
-                    return getSelectedView();
+                if (!isChip && getSelectedChip() != null) {
+                    return getSelectedChip();
                 }
                 break;
         }
@@ -269,11 +210,14 @@ public class StillwaterTitleView extends NavigateTitleView {
 
     @Override
     protected boolean onRequestFocusInDescendants(int direction, Rect previouslyFocusedRect) {
-        if (mListener == null) {
-            return super.onRequestFocusInDescendants(direction, previouslyFocusedRect);
+        View chip = mListener != null ? getSelectedChip() : null;
+
+        // The page has been reloaded and lost the focus. The sidebar is a better place than the account button.
+        if (mListener != null && chip == null && direction == View.FOCUS_DOWN) {
+            return false;
         }
 
-        return getSelectedView().requestFocus();
+        return chip != null ? chip.requestFocus() : super.onRequestFocusInDescendants(direction, previouslyFocusedRect);
     }
 
     @Override

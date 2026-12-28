@@ -25,34 +25,39 @@ internal object AddChannel {
     private val HANDLE_LINK = Regex("youtube\\.com/(?:c/|user/)?(@?[^/?#\\s]+)")
 
     /** @param info tells channels with the same name apart, e.g. the number of subscribers */
-    private class Result(val channel: Channel, val info: CharSequence?)
+    class Result(val channel: Channel, val info: CharSequence?)
 
     private var action: Disposable? = null
 
-    fun start(context: Context, onChannel: (Channel) -> Unit) {
-        SimpleEditDialog.show(
-            PinDialog.topContext(context),
-            context.getString(R.string.stillwater_parent_add),
-            context.getString(R.string.stillwater_parent_add_hint),
-            null
-        ) {
+    fun start(context: Context, onChannel: (Channel) -> Unit) =
+        ask(context, R.string.stillwater_parent_add, R.string.stillwater_parent_add_hint, { it }) { showResults(context, it, onChannel) }
+
+    /** A city is enough to find the stations. The results aren't necessarily news, so the parent has to look. */
+    fun searchNews(context: Context, titleResId: Int, hintResId: Int, onResults: (List<Result>) -> Unit) =
+        ask(context, titleResId, hintResId, { if (it.contains("news", ignoreCase = true)) it else "$it news" }, onResults)
+
+    private fun ask(context: Context, titleResId: Int, hintResId: Int, toQuery: (String) -> String, onResults: (List<Result>) -> Unit) {
+        SimpleEditDialog.show(PinDialog.topContext(context), context.getString(titleResId), context.getString(hintResId), null) {
             MessageHelpers.showMessage(context, R.string.stillwater_parent_loading)
-            find(context, it.trim(), onChannel)
+            load(context, find(it.trim(), toQuery)) { results ->
+                if (results.isEmpty()) {
+                    MessageHelpers.showLongMessage(context, R.string.stillwater_parent_not_found)
+                } else {
+                    onResults(results)
+                }
+            }
             true
         }
     }
 
-    private fun find(context: Context, text: String, onChannel: (Channel) -> Unit) {
+    private fun find(text: String, toQuery: (String) -> String): Observable<List<Result>> {
         val channelId = CHANNEL_ID.find(text)?.value
         val videoId = VIDEO_LINK.find(text)?.groupValues?.get(1)
 
-        when {
-            channelId != null -> load(context, findById(channelId)) { onChannel(it) }
-            videoId != null -> load(context, findByVideo(videoId)) { showResults(context, it, onChannel) }
-            else -> {
-                val query = HANDLE_LINK.find(text)?.groupValues?.get(1) ?: text
-                load(context, findByName(query)) { showResults(context, it, onChannel) }
-            }
+        return when {
+            channelId != null -> findById(channelId).map { listOf(Result(it, null)) }
+            videoId != null -> findByVideo(videoId)
+            else -> findByName(HANDLE_LINK.find(text)?.groupValues?.get(1) ?: toQuery(text))
         }
     }
 
@@ -84,11 +89,6 @@ internal object AddChannel {
         Channel.normalizeId(id)?.let { Result(Channel(it, name, imageUrl = imageUrl), info) }
 
     private fun showResults(context: Context, results: List<Result>, onChannel: (Channel) -> Unit) {
-        if (results.isEmpty()) {
-            MessageHelpers.showLongMessage(context, R.string.stillwater_parent_not_found)
-            return
-        }
-
         if (results.size == 1) {
             onChannel(results.single().channel)
             return
