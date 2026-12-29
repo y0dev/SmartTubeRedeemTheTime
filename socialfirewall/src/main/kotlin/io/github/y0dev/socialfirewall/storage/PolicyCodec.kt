@@ -12,14 +12,15 @@ import java.util.Properties
  * Text form of the policy. Strict: a missing or odd value is an error and never falls back to a default.
  */
 internal object PolicyCodec {
-    /** 1: without the "continue" flag and the news, 2: without the subscriptions, 3: without the news of other cities, 4: without the lists of the home page */
-    private const val VERSION = 5
+    /** 1: without the "continue" flag and the news, 2: without the subscriptions, 3: without the news of other cities, 4: without the lists of the home page, 5: without the categories, 6: without the end screen */
+    private const val VERSION = 7
     private const val APPROVED = "approved"
     private const val BLOCKED = "blocked"
     private const val LOCAL_NEWS = "localNews"
     private const val NATIONAL_NEWS = "nationalNews"
     private const val SUBSCRIPTIONS = "subscriptions"
     private const val CITIES = "cities"
+    private const val CATEGORIES = "categories"
     private val HOME_LISTS = mapOf(HomeList.MUSIC to "music", HomeList.FAMILY to "family")
 
     fun encode(policy: SocialFirewallPolicy): String {
@@ -29,6 +30,7 @@ internal object PolicyCodec {
         data["shorts"] = policy.shortsEnabled.toString()
         data["search"] = policy.searchEnabled.toString()
         data["autoplay"] = policy.autoplayEnabled.toString()
+        data["endScreen"] = policy.endScreenEnabled.toString()
         data["history"] = policy.watchHistoryEnabled.toString()
         data["continue"] = policy.continueWatchingEnabled.toString()
         data["news"] = policy.newsEnabled.toString()
@@ -39,11 +41,8 @@ internal object PolicyCodec {
         encodeChannels(data, LOCAL_NEWS, policy.localNews)
         encodeChannels(data, NATIONAL_NEWS, policy.nationalNews)
         encodeChannels(data, SUBSCRIPTIONS, policy.subscriptions)
-        data["$CITIES.count"] = policy.cityNews.size.toString()
-        policy.cityNews.entries.forEachIndexed { index, (city, stations) ->
-            data["$CITIES.$index.name"] = city
-            encodeChannels(data, "$CITIES.$index", stations)
-        }
+        encodeGroups(data, CITIES, policy.cityNews)
+        encodeGroups(data, CATEGORIES, policy.categories)
         HOME_LISTS.forEach { (list, key) ->
             val channels = policy.homeLists[list].orEmpty()
             encodeChannels(data, key, channels.keys)
@@ -63,6 +62,7 @@ internal object PolicyCodec {
             shortsEnabled = data.flag("shorts"),
             searchEnabled = data.flag("search"),
             autoplayEnabled = data.flag("autoplay"),
+            endScreenEnabled = version < 7 || data.flag("endScreen"),
             watchHistoryEnabled = data.flag("history"),
             continueWatchingEnabled = version < 2 || data.flag("continue"),
             newsEnabled = version < 2 || data.flag("news"),
@@ -73,16 +73,25 @@ internal object PolicyCodec {
             localNews = if (version < 2) emptySet() else decodeChannels(data, LOCAL_NEWS),
             nationalNews = if (version < 2) emptySet() else decodeChannels(data, NATIONAL_NEWS),
             subscriptions = if (version < 3) emptySet() else decodeChannels(data, SUBSCRIPTIONS),
-            cityNews = if (version < 4) emptyMap() else decodeCities(data),
-            homeLists = if (version < 5) emptyMap() else decodeHomeLists(data)
+            cityNews = if (version < 4) emptyMap() else decodeGroups(data, CITIES),
+            homeLists = if (version < 5) emptyMap() else decodeHomeLists(data),
+            categories = if (version < 6) emptyMap() else decodeGroups(data, CATEGORIES)
         )
     } catch (e: IllegalArgumentException) {
         throw PolicyStorageException("Malformed policy", e)
     }
 
-    private fun decodeCities(data: Properties): Map<String, Set<Channel>> =
-        (0 until data.required("$CITIES.count").toInt()).associate { index ->
-            data.required("$CITIES.$index.name") to decodeChannels(data, "$CITIES.$index")
+    private fun encodeGroups(data: Properties, key: String, groups: Map<String, Set<Channel>>) {
+        data["$key.count"] = groups.size.toString()
+        groups.entries.forEachIndexed { index, (name, channels) ->
+            data["$key.$index.name"] = name
+            encodeChannels(data, "$key.$index", channels)
+        }
+    }
+
+    private fun decodeGroups(data: Properties, key: String): Map<String, Set<Channel>> =
+        (0 until data.required("$key.count").toInt()).associate { index ->
+            data.required("$key.$index.name") to decodeChannels(data, "$key.$index")
         }
 
     private fun decodeHomeLists(data: Properties): Map<HomeList, Map<Channel, ChannelContent>> = HOME_LISTS.mapValues { (_, key) ->

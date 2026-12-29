@@ -453,6 +453,10 @@ public class VideoLoaderController extends BasePlayerController {
                 }
             case PlayerConstants.PLAYBACK_MODE_ALL:
             case PlayerConstants.PLAYBACK_MODE_SHUFFLE:
+                // The last one of the list. Otherwise, the next one may still be loading.
+                if (video.isSynced && mSuggestionsController.getNext() == null && showFinishedScreen(video)) {
+                    break;
+                }
                 loadNext();
                 break;
             case PlayerConstants.PLAYBACK_MODE_ONE:
@@ -472,7 +476,9 @@ public class VideoLoaderController extends BasePlayerController {
                     AppDialogPresenter dialog = getAppDialogPresenter();
                     if (!getPlayer().isSuggestionsShown() && (!dialog.isDialogShown() || dialog.isOverlay())) {
                         dialog.closeDialog();
-                        getPlayer().finishReally();
+                        if (!showFinishedScreen(video)) {
+                            getPlayer().finishReally();
+                        }
                     }
                 }
                 break;
@@ -498,6 +504,12 @@ public class VideoLoaderController extends BasePlayerController {
                 Log.e(TAG, "Undetected repeat mode " + playbackMode);
                 break;
         }
+    }
+
+    private boolean showFinishedScreen(Video video) {
+        // Another app or the embedded player has to get back right away
+        return !video.finishOnEnded && !isEmbedPlayer() && getActivity() != null &&
+                ContentGuard.instance().onPlaybackFinished(getActivity(), video, getPlayer());
     }
 
     private void stopPlayback() {

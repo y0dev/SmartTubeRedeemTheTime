@@ -5,6 +5,15 @@
     <!-- Home -->
     <string name="stillwater_row_continue">Continue watching</string>
     <string name="stillwater_my_channels">My channels</string>
+    <string name="stillwater_filter_all">All</string>
+    <string name="stillwater_filter_favorites">Favorites</string>
+    <string name="stillwater_filter_hint">Hold OK on a channel: favorites and categories</string>
+    <string name="stillwater_filter_show_all">Show all channels</string>
+    <string name="stillwater_favorites_empty">No favorites yet.\nHold OK on a channel to add it.</string>
+    <string name="stillwater_favorite_add">Add to favorites</string>
+    <string name="stillwater_favorite_remove">Remove from favorites</string>
+    <string name="stillwater_favorite_added">Favorite: %s</string>
+    <string name="stillwater_favorite_removed">No longer a favorite: %s</string>
     <string name="stillwater_minutes_left">%d min left</string>
     <string name="stillwater_continue_empty">Nothing to continue.\nVideos that you haven\'t finished appear here.</string>
     <string name="stillwater_continue_off">Continue watching is turned off</string>
@@ -64,10 +73,12 @@
     <string name="stillwater_option_recommendations">Recommendations</string>
     <string name="stillwater_option_shorts">Shorts</string>
     <string name="stillwater_option_autoplay">Autoplay</string>
+    <string name="stillwater_option_end_screen">End screen</string>
     <string name="stillwater_option_history">Watch history</string>
     <string name="stillwater_option_unlisted_hint">Turns off the approved list. Only blocked channels stay blocked.</string>
     <string name="stillwater_option_shorts_hint">YouTube doesn\'t mark every Short, so some can\'t be recognized.</string>
-    <string name="stillwater_option_autoplay_hint">Starts the next video on its own</string>
+    <string name="stillwater_option_end_screen_hint">Asks “Done for now?” when nothing plays next. If it\'s off, the player closes.</string>
+    <string name="stillwater_option_autoplay_hint">Starts the next video of the same row or playlist on its own</string>
 
     <string name="stillwater_option_continue_hint">Lists unfinished videos of approved channels and news stations. Kept on this TV.</string>
     <string name="stillwater_search_turn_on">Turn on search (parent PIN)</string>
@@ -129,6 +140,28 @@
     <string name="stillwater_content_latest">Latest videos</string>
     <string name="stillwater_content_popular">Popular videos</string>
     <string name="stillwater_content_playlists">Playlists</string>
+
+    <!-- Categories of My channels -->
+    <string name="stillwater_categories">Channel categories</string>
+    <string name="stillwater_categories_choose">Choose categories (parent PIN)</string>
+    <string name="stillwater_categories_add">Add a category with another name</string>
+    <string name="stillwater_categories_add_name">Add: %s</string>
+    <string name="stillwater_categories_added">Added to %s</string>
+    <string name="stillwater_categories_remove">Remove this category (channels stay approved)</string>
+    <string name="stillwater_categories_hint">A short name, for example History</string>
+    <string name="stillwater_category_sermons">Sermons</string>
+    <string name="stillwater_category_music">Music</string>
+    <string name="stillwater_category_kids">Kids</string>
+    <string name="stillwater_category_learning">Learning</string>
+    <string name="stillwater_category_news">News</string>
+
+    <!-- After a video -->
+    <string name="stillwater_finished_title">Done for now?</string>
+    <string name="stillwater_finished_video">You finished \u201c%s\u201d</string>
+    <string name="stillwater_finished_back">Choose another video</string>
+    <string name="stillwater_finished_again">Watch again</string>
+    <string name="stillwater_finished_exit">Close Stillwater</string>
+    <string translatable="false" name="stillwater_tagline">Redeem the Time</string>
 
     <!-- Parent settings -->
     <string name="stillwater_parent_settings">Parent settings</string>

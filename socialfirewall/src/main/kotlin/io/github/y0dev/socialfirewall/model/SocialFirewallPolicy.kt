@@ -5,6 +5,7 @@ package io.github.y0dev.socialfirewall.model
  *
  * A channel that is both blocked and in another list is blocked.
  *
+ * @param endScreenEnabled whether the app asks what to do after the last video instead of closing the player. Never decides what can be watched.
  * @param continueWatchingEnabled whether unfinished videos are listed. Only a list on this device, so it's on by default.
  * @param newsEnabled whether the news stations can be watched. They are an exception: they don't have to be approved.
  * @param subscriptionsEnabled whether the channels that the account is subscribed to can be watched without being approved one by one
@@ -15,6 +16,7 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
     val shortsEnabled: Boolean = false,
     val searchEnabled: Boolean = false,
     val autoplayEnabled: Boolean = false,
+    val endScreenEnabled: Boolean = true,
     val watchHistoryEnabled: Boolean = false,
     val continueWatchingEnabled: Boolean = true,
     val newsEnabled: Boolean = true,
@@ -29,7 +31,9 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
     /** The stations of other cities by the name of the city. A city without stations isn't kept. */
     val cityNews: Map<String, Set<Channel>> = emptyMap(),
     /** Only decides what is shown. Whether a channel can be watched depends on the other lists. An empty list isn't kept. */
-    val homeLists: Map<HomeList, Map<Channel, ChannelContent>> = emptyMap()
+    val homeLists: Map<HomeList, Map<Channel, ChannelContent>> = emptyMap(),
+    /** Groups on the page with all channels, by their name. Never decide what can be watched. An empty one isn't kept. */
+    val categories: Map<String, Set<Channel>> = emptyMap()
 ) {
     /** The approved channels and the subscriptions, if they are allowed */
     val activeChannels: Set<Channel> get() = approvedChannels + (if (subscriptionsEnabled) subscriptions else emptySet()) - blockedChannels
@@ -45,12 +49,12 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
         blockedChannels = blockedChannels - channel
     )
 
-    fun block(channel: Channel): SocialFirewallPolicy = removeNews(channel).removeFromHome(channel).copy(
+    fun block(channel: Channel): SocialFirewallPolicy = removeNews(channel).removeFromHome(channel).removeFromCategory(channel).copy(
         approvedChannels = approvedChannels - channel,
         blockedChannels = blockedChannels - channel + channel
     )
 
-    fun remove(channel: Channel): SocialFirewallPolicy = removeFromHome(channel).copy(
+    fun remove(channel: Channel): SocialFirewallPolicy = removeFromHome(channel).removeFromCategory(channel).copy(
         approvedChannels = approvedChannels - channel,
         blockedChannels = blockedChannels - channel
     )
@@ -77,9 +81,7 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
 
     /** @param city the case doesn't matter if the city exists */
     fun addCityNews(channel: Channel, city: String): SocialFirewallPolicy {
-        val name = city.trim()
-        require(name.isNotEmpty()) { "The city is empty" }
-        val key = cityNews.keys.firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+        val key = cityNews.keyOf(city)
 
         return removeNews(channel).let {
             it.copy(blockedChannels = blockedChannels - channel, cityNews = it.cityNews + (key to it.cityNews[key].orEmpty() + channel))
@@ -91,4 +93,28 @@ data class SocialFirewallPolicy @JvmOverloads constructor(
         nationalNews = nationalNews - channel,
         cityNews = cityNews.mapValues { it.value - channel }.filterValues { it.isNotEmpty() }
     )
+
+    /**
+     * Doesn't approve the channel. A channel can be in several categories.
+     *
+     * @param category the case doesn't matter if the category exists
+     */
+    fun addToCategory(channel: Channel, category: String): SocialFirewallPolicy {
+        val key = categories.keyOf(category)
+        return copy(categories = categories + (key to categories[key].orEmpty() + channel))
+    }
+
+    /** @param category null for all of them */
+    fun removeFromCategory(channel: Channel, category: String? = null): SocialFirewallPolicy = copy(
+        categories = categories.mapValues { if (category == null || category == it.key) it.value - channel else it.value }.filterValues { it.isNotEmpty() }
+    )
+
+    /** The channels stay approved */
+    fun removeCategory(category: String): SocialFirewallPolicy = copy(categories = categories - category)
+
+    private fun Map<String, *>.keyOf(name: String): String {
+        val trimmed = name.trim()
+        require(trimmed.isNotEmpty()) { "The name is empty" }
+        return keys.firstOrNull { it.equals(trimmed, ignoreCase = true) } ?: trimmed
+    }
 }

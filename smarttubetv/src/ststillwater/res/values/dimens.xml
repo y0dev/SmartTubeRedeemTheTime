@@ -12,6 +12,8 @@
     <dimen name="settings_card_height">110dp</dimen>
     <dimen name="stillwater_tab_height">40dp</dimen>
     <dimen name="stillwater_chip_height">32dp</dimen>
+    <!-- The filters of My channels, below the sections of the library. Moves the page down. -->
+    <dimen name="stillwater_filters_height">44dp</dimen>
     <!-- Below the second row of the title -->
     <dimen name="lb_browse_rows_margin_top">132dp</dimen>
 </resources>

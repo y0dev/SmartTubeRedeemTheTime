@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.stillwater
 
+import android.app.Activity
 import android.content.Context
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo
@@ -12,6 +13,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
 import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
+import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
 import io.github.y0dev.socialfirewall.model.Channel
 import io.github.y0dev.socialfirewall.model.ContentMetadata
@@ -138,6 +141,12 @@ class StillwaterGuard : ContentGuard() {
 
     override fun getEmptySectionMessage(context: Context, sectionId: Int): ErrorFragmentData? = when {
         sectionId == MediaGroup.TYPE_HOME -> message(context, R.string.stillwater_home_no_videos) { ParentScreen.open(context) }
+        sectionId == SECTION_MY_CHANNELS && MyChannels.selectedFilter == MyChannels.STAR ->
+            message(context, R.string.stillwater_favorites_empty, R.string.stillwater_filter_show_all) {
+                MyChannels.selectedFilter = null
+                ParentScreen.changeListener?.run()
+                ParentScreen.refresh(context)
+            }
         sectionId == SECTION_NEWS -> message(context, R.string.stillwater_news_empty, R.string.stillwater_news_stations) { ParentScreen.openNews(context) }
         sectionId == SECTION_CONTINUE -> message(context, R.string.stillwater_continue_empty) { ParentScreen.open(context) }
         !YouTubeServiceManager.instance().signInService.isSigned -> null // the regular one offers to sign in
@@ -200,6 +209,18 @@ class StillwaterGuard : ContentGuard() {
     override fun runProtected(context: Context, action: Runnable) = PinDialog.ask(context) { action.run() }
 
     override fun onBackup(filesDir: File) = ParentBackup.addTo(filesDir)
+
+    override fun appendMenuItems(context: Context, video: Video, dialog: AppDialogPresenter) = MyChannels.appendMenu(context, video, dialog)
+
+    override fun onPlaybackFinished(activity: Activity, video: Video, player: PlaybackView): Boolean {
+        if (isEnabled { it.endScreenEnabled }) {
+            return FinishedScreen.show(activity, video, player)
+        }
+
+        // Otherwise, the last video of a list would stay on its last picture
+        player.finishReally()
+        return true
+    }
 
     override fun canMarkAsWatched(video: Video): Boolean = FinishedVideos.canMark(video)
 

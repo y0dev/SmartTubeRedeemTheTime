@@ -132,7 +132,8 @@ object StillwaterHome {
     }
 
     fun observeChannels(): Observable<List<MediaGroup>> = Observable.fromCallable {
-        listOf(Row(R.string.stillwater_my_channels, channels(policy()).map { toMediaItem(it) }))
+        val favorites = MyChannels.favorites()
+        listOf(Row(R.string.stillwater_my_channels, MyChannels.load(policy()).map { toMediaItem(it, it.id in favorites) }))
     }
 
     fun observeUnfinished(): Observable<List<MediaGroup>> = observeUnfinishedRow()
@@ -277,11 +278,12 @@ object StillwaterHome {
     internal fun <T> interleave(lists: List<List<T>>): List<T> =
         (0 until (lists.maxOfOrNull { it.size } ?: 0)).flatMap { index -> lists.mapNotNull { it.getOrNull(index) } }
 
-    internal fun toMediaItem(channel: Channel): MediaItem = SimpleMediaItem.from(Video().apply {
+    internal fun toMediaItem(channel: Channel, isFavorite: Boolean = false): MediaItem = SimpleMediaItem.from(Video().apply {
         title = channel.name ?: channel.id
         channelId = channel.id
         cardImageUrl = channel.imageUrl
         itemType = MediaItem.TYPE_CHANNEL
+        badge = if (isFavorite) MyChannels.STAR else null
     })
 
     internal class Row(private val name: String?, private val items: List<MediaItem>) : MediaGroup {
