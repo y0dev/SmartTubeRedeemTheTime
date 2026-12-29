@@ -37,6 +37,13 @@ android {
         }
     }
 
+    testOptions.unitTests.all { task ->
+        if (task.name.contains('Ststillwater')) {
+            // Lists videos of unknown channels, which this variant blocks. See PageFilterTest.
+            task.filter { excludeTestsMatching '*.VideoGroupTest' }
+        }
+    }
+
     lintOptions {
         abortOnError true
         disable 'MissingTranslation'

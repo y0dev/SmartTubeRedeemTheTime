@@ -12,6 +12,8 @@ import androidx.annotation.Nullable;
 import androidx.leanback.widget.BrowseFrameLayout;
 import androidx.leanback.widget.BrowseFrameLayout.OnFocusSearchListener;
 import androidx.leanback.widget.ObjectAdapter;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 import androidx.leanback.widget.PageRow;
 
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
@@ -20,6 +22,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.guard.ContentGuard;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
+import com.liskovsoft.smartyoutubetv2.common.stillwater.MyChannels;
 import com.liskovsoft.smartyoutubetv2.common.stillwater.ParentScreen;
 import com.liskovsoft.smartyoutubetv2.common.stillwater.StillwaterGuard;
 import com.liskovsoft.smartyoutubetv2.common.stillwater.StillwaterHome;
@@ -41,7 +44,7 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     private final Runnable mUpdateNavigation = this::updateNavigation;
     private final Runnable mOnPolicyChanged = () -> {
         if (mTitle != null) {
-            mTitle.post(mTitle::updateStatus);
+            mTitle.post(mTitle::onPolicyChanged);
         }
     };
 
@@ -52,6 +55,26 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
         // Not HEADERS_DISABLED: PageRow doesn't work in that state
         setHeadersState(HEADERS_HIDDEN);
         setHeadersTransitionOnBackEnabled(false);
+
+        getChildFragmentManager().registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
+            @Override
+            public void onFragmentViewCreated(@NonNull FragmentManager manager, @NonNull Fragment fragment, @NonNull View view, @Nullable Bundle state) {
+                updateGridPadding(view, getSelectedHeaderId());
+            }
+        }, false);
+    }
+
+    /** Makes place for the filters above the channels */
+    private void updateGridPadding(View content, int sectionId) {
+        View grid = content.findViewById(R.id.browse_grid);
+
+        if (grid != null) {
+            int top = getResources().getDimensionPixelSize(R.dimen.lb_browse_rows_margin_top) + (sectionId == StillwaterGuard.SECTION_MY_CHANNELS ?
+                    getResources().getDimensionPixelSize(R.dimen.stillwater_filters_height) : 0);
+            if (grid.getPaddingTop() != top) {
+                grid.setPadding(grid.getPaddingLeft(), top, grid.getPaddingRight(), grid.getPaddingBottom());
+            }
+        }
     }
 
     @Override
@@ -218,7 +241,20 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
 
         int index = findSectionIndex(mLastLibrarySectionId);
 
-        onSectionClicked(index != -1 ? mLastLibrarySectionId : library.get(0).getId());
+        if (index != -1) {
+            onSectionClicked(mLastLibrarySectionId);
+            return;
+        }
+
+        // The approved channels are the start page of the library
+        for (BrowseSection section : library) {
+            if (section.getId() == StillwaterGuard.SECTION_MY_CHANNELS) {
+                onSectionClicked(section.getId());
+                return;
+            }
+        }
+
+        onSectionClicked(library.get(0).getId());
     }
 
     @Override
@@ -243,6 +279,15 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     public void onShowSubscriptionsClicked() {
         if (getContext() != null) {
             ParentScreen.showSubscriptions(getContext());
+        }
+    }
+
+    @Override
+    public void onFilterClicked(String filter) {
+        if (getContext() != null) {
+            MyChannels.setSelectedFilter(filter);
+            postUpdateNavigation();
+            BrowsePresenter.instance(getContext()).refresh(false);
         }
     }
 
@@ -336,15 +381,31 @@ public class StillwaterBrowseFragment extends BrowseFragment implements Navigati
     }
 
     /**
-     * Without the ones that are turned off by the parent. The approved channels are first.
+     * Without the ones that are turned off by the parent. The approved channels are right before the history.
      */
     private List<BrowseSection> getLibrarySections() {
         List<BrowseSection> result = new ArrayList<>();
+        BrowseSection myChannels = null;
+        int myChannelsIndex = 0; // first if the user has removed the history
 
         for (BrowseSection section : getSections()) {
-            if (isLibrary(section) && isAllowed(section.getId())) {
-                result.add(section.getId() == StillwaterGuard.SECTION_MY_CHANNELS ? 0 : result.size(), section);
+            if (section.getId() == MediaGroup.TYPE_HISTORY) {
+                myChannelsIndex = result.size(); // the same place if the history is turned off
             }
+
+            if (!isLibrary(section) || !isAllowed(section.getId())) {
+                continue;
+            }
+
+            if (section.getId() == StillwaterGuard.SECTION_MY_CHANNELS) {
+                myChannels = section;
+            } else {
+                result.add(section);
+            }
+        }
+
+        if (myChannels != null) {
+            result.add(myChannelsIndex, myChannels);
         }
 
         return result;

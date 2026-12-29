@@ -185,6 +185,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         }
 
         appendReturnToBackgroundVideoButton();
+        ContentGuard.instance().appendMenuItems(getContext(), mVideo, mDialogPresenter);
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
@@ -206,6 +207,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         }
 
         appendReturnToBackgroundVideoButton();
+        ContentGuard.instance().appendMenuItems(getContext(), mVideo, mDialogPresenter);
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
@@ -383,6 +385,10 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     }
 
     private void markAsNotInterested(String feedbackToken, boolean skipReasons) {
+        if (feedbackToken == null) {
+            return;
+        }
+
         if (skipReasons) {
             removeSuggestedItemAndClose();
         }
@@ -409,8 +415,6 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
                                     );
                                 }
                                 mDialogPresenter.showDialog(reasons.getTitle());
-                            } else {
-                                removeSuggestedItemAndClose();
                             }
                         },
                         error -> Log.e(TAG, "Mark as 'not interested' error: %s", error.getMessage())
@@ -456,6 +460,10 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     }
 
     private void markAsNotRecommendChannel(String feedbackToken2) {
+        if (feedbackToken2 == null) {
+            return;
+        }
+
         mNotInterestedAction = mMediaItemService.markAsNotInterestedObserve(feedbackToken2)
                 .subscribe(
                         var -> {},

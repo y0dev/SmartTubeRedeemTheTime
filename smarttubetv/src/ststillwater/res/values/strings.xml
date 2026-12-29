@@ -2,7 +2,6 @@
 <resources>
     <string translatable="false" name="app_name">Stillwater TV</string>
     <string translatable="false" name="browse_title">Stillwater TV</string>
-    <string translatable="false" name="stillwater_tagline">Redeem the Time</string>
     <string name="stillwater_tab_home">Home</string>
     <string name="stillwater_tab_search">Search</string>
     <string name="stillwater_tab_library">Library</string>

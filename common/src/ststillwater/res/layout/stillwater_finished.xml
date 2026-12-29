@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@color/stillwater_background"
+              android:gravity="center"
+              android:orientation="vertical">
+    <ImageView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="40dp"
+        android:contentDescription="@null"
+        android:src="@drawable/stillwater_lockup" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/stillwater_finished_title"
+        android:textColor="@color/stillwater_text"
+        android:textSize="32sp" />
+    <TextView
+        android:id="@+id/stillwater_finished_video"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxWidth="560dp"
+        android:maxLines="2"
+        android:textColor="@color/stillwater_text_muted"
+        android:textSize="16sp" />
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="36dp"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/stillwater_finished_exit"
+            style="@style/Stillwater.FinishedButton"
+            android:text="@string/stillwater_finished_exit" />
+        <TextView
+            android:id="@+id/stillwater_finished_back"
+            style="@style/Stillwater.FinishedButton"
+            android:text="@string/stillwater_finished_back" />
+        <TextView
+            android:id="@+id/stillwater_finished_again"
+            style="@style/Stillwater.FinishedButton"
+            android:text="@string/stillwater_finished_again" />
+    </LinearLayout>
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="44dp"
+        android:text="@string/stillwater_tagline"
+        android:textColor="@color/stillwater_text_muted"
+        android:textSize="13sp" />
+</LinearLayout>

@@ -12,12 +12,15 @@ Stillwater TV is a calm, family-friendly version of SmartTube for Android TV. It
 - **News:** local and national stations that the parent has chosen
 - **Music Mix** and **For the Family:** rows on Home with the latest videos, popular videos or playlists of channels that the parent has chosen
 - **Continue watching:** also has the videos that were started on other devices with the same YouTube account, as long as its watch history is on
-- **Library:** approved channels, subscriptions and playlists of your account
+- **Library:** approved channels with favorites and categories, subscriptions and playlists of your account
+- **A calm ending:** “Done for now?” instead of suggestions when nothing plays next. The parent can turn it off.
 - **Parent settings:** protected by a PIN, and included in Backup/Restore
 
 The filter works inside this app only. It isn't YouTube's own parental control, and a PIN doesn't stop someone with full access to the device.
 
 This is an unofficial fork, not a SmartTube release. To build it with JDK 17: `gradlew :smarttubetv:assembleStstillwaterDebug`
+
+For a signed release build use `tools/stillwater/build-release.ps1`, and to get the updates of SmartTube `tools/stillwater/update-from-smarttube.ps1`.
 
 The rest of this page is the original SmartTube readme. Its downloads and support links are for SmartTube, not for Stillwater TV.
 

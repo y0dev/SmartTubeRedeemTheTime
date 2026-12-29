@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.guard;
 
+import android.app.Activity;
 import android.content.Context;
 import android.text.TextUtils;
 
@@ -13,6 +14,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 
 import java.io.File;
 import java.util.Collections;
@@ -169,6 +172,22 @@ public class ContentGuard {
      */
     public void onBackup(@NonNull File filesDir) {
         // NOP
+    }
+
+    /**
+     * Adds the items of this variant to the menu of a video or a channel. They are the first ones.
+     */
+    public void appendMenuItems(@NonNull Context context, @NonNull Video video, @NonNull AppDialogPresenter dialog) {
+        // NOP
+    }
+
+    /**
+     * The video has ended, nothing comes next and the player is about to close
+     *
+     * @return true if the variant shows its own screen and closes the player by itself
+     */
+    public boolean onPlaybackFinished(@NonNull Activity activity, @NonNull Video video, @NonNull PlaybackView player) {
+        return false;
     }
 
     /**

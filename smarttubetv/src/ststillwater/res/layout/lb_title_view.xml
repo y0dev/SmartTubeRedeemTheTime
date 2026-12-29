@@ -128,4 +128,20 @@
             android:layout_height="match_parent"
             android:orientation="horizontal" />
     </HorizontalScrollView>
+
+    <!-- Stillwater: third row, the filters of My channels -->
+    <HorizontalScrollView
+        android:id="@+id/stillwater_filters_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/stillwater_chip_height"
+        android:layout_marginTop="100dp"
+        android:focusable="false"
+        android:scrollbars="none"
+        android:visibility="gone">
+        <LinearLayout
+            android:id="@+id/stillwater_filters"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 </merge>

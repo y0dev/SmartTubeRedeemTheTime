@@ -14,14 +14,17 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
+import com.liskovsoft.smartyoutubetv2.common.stillwater.MyChannels;
 import com.liskovsoft.smartyoutubetv2.common.stillwater.ParentScreen;
+import com.liskovsoft.smartyoutubetv2.common.stillwater.StillwaterGuard;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Title view of the main screen: the name of the section and the policy. The second row contains the sections of the library.<br/>
+ * Title view of the main screen: the name of the section and the policy. The second row contains the sections of the library,
+ * the third one the filters of the channels.<br/>
  * Without {@link #enableNavigation} works like the original title view (channel screens etc).
  */
 public class StillwaterTitleView extends NavigateTitleView {
@@ -30,6 +33,8 @@ public class StillwaterTitleView extends NavigateTitleView {
     private TextView mHeading;
     private View mChipsScroll;
     private ViewGroup mChips;
+    private View mFiltersScroll;
+    private ViewGroup mFilters;
     private List<BrowseSection> mLibrary = new ArrayList<>();
     private int mSelectedSectionId = -1;
     /** Not a section. The button that comes after them. */
@@ -40,6 +45,7 @@ public class StillwaterTitleView extends NavigateTitleView {
         void onSectionClicked(int sectionId);
         void onSectionLongClicked(int sectionId);
         void onShowSubscriptionsClicked();
+        void onFilterClicked(String filter);
     }
 
     public StillwaterTitleView(Context context) {
@@ -61,6 +67,8 @@ public class StillwaterTitleView extends NavigateTitleView {
         mHeading = findViewById(R.id.stillwater_heading);
         mChipsScroll = findViewById(R.id.stillwater_chips_scroll);
         mChips = findViewById(R.id.stillwater_chips);
+        mFiltersScroll = findViewById(R.id.stillwater_filters_scroll);
+        mFilters = findViewById(R.id.stillwater_filters);
 
         // The first row should stay on top when the second one appears
         ((LayoutParams) mBar.getLayoutParams()).gravity = Gravity.TOP | Gravity.START;
@@ -112,6 +120,7 @@ public class StillwaterTitleView extends NavigateTitleView {
         mSelectedSectionId = selectedSectionId;
         mHeading.setText(heading);
 
+        updateFilters();
         updateNavigation();
 
         if (chipHadFocus && !mChips.hasFocus() && getSelectedChip() != null) {
@@ -156,6 +165,53 @@ public class StillwaterTitleView extends NavigateTitleView {
         return button;
     }
 
+    public void onPolicyChanged() {
+        updateStatus();
+        updateFilters();
+    }
+
+    private void updateFilters() {
+        if (!areFiltersShown()) {
+            return;
+        }
+
+        List<MyChannels.Filter> filters = MyChannels.getFilters(getContext());
+        boolean isActual = mFilters.getChildCount() == filters.size() + 1; // and the hint
+
+        for (int i = 0; isActual && i < filters.size(); i++) {
+            isActual = TextUtils.equals(((TextView) mFilters.getChildAt(i)).getText(), filters.get(i).title);
+        }
+
+        if (!isActual) {
+            boolean hadFocus = mFilters.hasFocus();
+            mFilters.removeAllViews();
+            for (MyChannels.Filter filter : filters) {
+                TextView chip = (TextView) LayoutInflater.from(getContext()).inflate(R.layout.stillwater_chip, mFilters, false);
+                chip.setText(filter.title);
+                chip.setTag(filter.key);
+                chip.setOnClickListener(v -> mListener.onFilterClicked(filter.key));
+                mFilters.addView(chip);
+            }
+            LayoutInflater.from(getContext()).inflate(R.layout.stillwater_filter_hint, mFilters, true);
+            selectFilter();
+            if (hadFocus && getSelected(mFilters) != null) {
+                getSelected(mFilters).requestFocus();
+            }
+        } else {
+            selectFilter();
+        }
+    }
+
+    private void selectFilter() {
+        for (int i = 0; i < mFilters.getChildCount() - 1; i++) {
+            mFilters.getChildAt(i).setSelected(TextUtils.equals((String) mFilters.getChildAt(i).getTag(), MyChannels.getSelectedFilter()));
+        }
+    }
+
+    private boolean areFiltersShown() {
+        return mSelectedSectionId == StillwaterGuard.SECTION_MY_CHANNELS && isLibrarySelected();
+    }
+
     public void updateStatus() {
         ((TextView) findViewById(R.id.stillwater_policy_status)).setText(ParentScreen.getStatus(getContext()));
     }
@@ -164,6 +220,7 @@ public class StillwaterTitleView extends NavigateTitleView {
         updateStatus();
 
         mChipsScroll.setVisibility(isLibrarySelected() ? View.VISIBLE : View.GONE);
+        mFiltersScroll.setVisibility(areFiltersShown() ? View.VISIBLE : View.GONE);
 
         for (int i = 0; i < mChips.getChildCount(); i++) {
             View chip = mChips.getChildAt(i);
@@ -185,13 +242,17 @@ public class StillwaterTitleView extends NavigateTitleView {
     }
 
     private View getSelectedChip() {
-        if (mChipsScroll.getVisibility() != View.VISIBLE) {
-            return null;
-        }
+        return mChipsScroll.getVisibility() == View.VISIBLE ? getSelected(mChips) : null;
+    }
 
-        for (int i = 0; i < mChips.getChildCount(); i++) {
-            if (mChips.getChildAt(i).isSelected()) {
-                return mChips.getChildAt(i);
+    private View getSelectedFilter() {
+        return mFiltersScroll.getVisibility() == View.VISIBLE ? getSelected(mFilters) : null;
+    }
+
+    private static View getSelected(ViewGroup row) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            if (row.getChildAt(i).isSelected()) {
+                return row.getChildAt(i);
             }
         }
 
@@ -205,12 +266,13 @@ public class StillwaterTitleView extends NavigateTitleView {
         }
 
         boolean isChip = mChips.hasFocus();
+        boolean isFilter = mFilters.hasFocus();
         View next;
 
         switch (direction) {
             case View.FOCUS_LEFT:
             case View.FOCUS_RIGHT:
-                next = FocusFinder.getInstance().findNextFocus(isChip ? mChips : (ViewGroup) mBar, focused, direction);
+                next = FocusFinder.getInstance().findNextFocus(isFilter ? mFilters : isChip ? mChips : (ViewGroup) mBar, focused, direction);
 
                 if (next != null) {
                     return next;
@@ -220,11 +282,17 @@ public class StillwaterTitleView extends NavigateTitleView {
                 // To the sidebar, see StillwaterBrowseFragment
                 return (direction == View.FOCUS_LEFT) != isRtl && getParent() != null ? getParent().focusSearch(focused, direction) : focused;
             case View.FOCUS_UP:
+                if (isFilter && getSelectedChip() != null) {
+                    return getSelectedChip();
+                }
                 next = isChip ? FocusFinder.getInstance().findNextFocus((ViewGroup) mBar, null, View.FOCUS_DOWN) : null;
                 return next != null ? next : focused;
             case View.FOCUS_DOWN:
-                if (!isChip && getSelectedChip() != null) {
+                if (!isChip && !isFilter && getSelectedChip() != null) {
                     return getSelectedChip();
+                }
+                if (isChip && getSelectedFilter() != null) {
+                    return getSelectedFilter();
                 }
                 break;
         }
@@ -234,7 +302,7 @@ public class StillwaterTitleView extends NavigateTitleView {
 
     @Override
     protected boolean onRequestFocusInDescendants(int direction, Rect previouslyFocusedRect) {
-        View chip = mListener != null ? getSelectedChip() : null;
+        View chip = mListener == null ? null : direction == View.FOCUS_UP && getSelectedFilter() != null ? getSelectedFilter() : getSelectedChip();
 
         // The page has been reloaded and lost the focus. The sidebar is a better place than the account button.
         if (mListener != null && chip == null && direction == View.FOCUS_DOWN) {

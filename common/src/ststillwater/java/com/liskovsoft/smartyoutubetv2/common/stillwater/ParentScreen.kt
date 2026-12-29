@@ -21,7 +21,7 @@ import io.github.y0dev.socialfirewall.storage.PolicyStorageException
 object ParentScreen {
     private const val TAG = "ParentScreen"
 
-    /** Called after every change of the policy. The main screen is visible behind the settings. */
+    /** Called after every change of the policy or the filter. The main screen is visible behind the settings. */
     @JvmStatic
     var changeListener: Runnable? = null
 
@@ -37,6 +37,7 @@ object ParentScreen {
         Feature(R.string.stillwater_option_recommendations, null, { it.recommendationsEnabled }, { p, on -> p.copy(recommendationsEnabled = on) }),
         Feature(R.string.stillwater_option_shorts, R.string.stillwater_option_shorts_hint, { it.shortsEnabled }, { p, on -> p.copy(shortsEnabled = on) }),
         Feature(R.string.stillwater_option_autoplay, R.string.stillwater_option_autoplay_hint, { it.autoplayEnabled }, { p, on -> p.copy(autoplayEnabled = on) }),
+        Feature(R.string.stillwater_option_end_screen, R.string.stillwater_option_end_screen_hint, { it.endScreenEnabled }, { p, on -> p.copy(endScreenEnabled = on) }),
         Feature(R.string.stillwater_option_history, null, { it.watchHistoryEnabled }, { p, on -> p.copy(watchHistoryEnabled = on) }),
         Feature(R.string.stillwater_row_continue, R.string.stillwater_option_continue_hint, { it.continueWatchingEnabled }, { p, on -> p.copy(continueWatchingEnabled = on) }),
         Feature(R.string.stillwater_news, R.string.stillwater_option_news_hint, { it.newsEnabled }, { p, on -> p.copy(newsEnabled = on) }),
@@ -67,6 +68,10 @@ object ParentScreen {
 
     @JvmStatic
     fun openNews(context: Context) = PinDialog.ask(context) { NewsScreen(context, ::policy) { change(context, it) }.show { refresh(context) } }
+
+    /** The categories of a single channel */
+    internal fun openCategories(context: Context, channel: Channel) =
+        PinDialog.ask(context) { CategoryScreen(context, ::policy) { change(context, it) }.showChannel(channel) }
 
     /** Tells that the search is off and lets the parent turn it on. */
     @JvmStatic
@@ -190,6 +195,7 @@ object ParentScreen {
         button(context, dialog, R.string.stillwater_news_stations) { NewsScreen(context, ::policy) { change(context, it) }.show {} }
         button(context, dialog, R.string.stillwater_music) { HomeListScreen(context, HomeList.MUSIC, ::policy) { change(context, it) }.show() }
         button(context, dialog, R.string.stillwater_family) { HomeListScreen(context, HomeList.FAMILY, ::policy) { change(context, it) }.show() }
+        button(context, dialog, R.string.stillwater_categories) { CategoryScreen(context, ::policy) { change(context, it) }.show() }
         button(context, dialog, R.string.stillwater_parent_approved) { showChannels(context, R.string.stillwater_parent_approved) { it.approvedChannels } }
         button(context, dialog, R.string.stillwater_parent_blocked) { showChannels(context, R.string.stillwater_parent_blocked) { it.blockedChannels } }
 
